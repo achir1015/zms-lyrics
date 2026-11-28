@@ -25,8 +25,11 @@
 /* 編輯：上方列 */
 .proj-name { background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 6px; padding: 5px 8px; width: 200px; font-weight: 700; }
 .proj-artist { background: rgba(0,0,0,.2); border: 1px solid rgba(255,255,255,.14); color: #fff; border-radius: 6px; padding: 5px 8px; width: 120px; }
-.menubar { display: flex; gap: 2px; margin-left: 8px; }
-.menubar > button { background: none; border: none; color: #fff; padding: 6px 9px; border-radius: 5px; cursor: pointer; }
+.menubar { display: flex; gap: 2px; margin-left: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.menubar::-webkit-scrollbar { display: none; }
+.menubar > button { flex: none; white-space: nowrap; background: none; border: none; color: #fff; padding: 6px 9px; border-radius: 5px; cursor: pointer; }
+/* 平板直放等中等寬度（例如 iPad 834px）：選單字不換行，演唱者欄收起、按鈕間距縮小 */
+@media (max-width: 1100px) { html:not(.narrow) .proj-artist { display: none; } html:not(.narrow) .menubar > button { padding: 6px 6px; } html:not(.narrow) .topbar { gap: 5px; } }
 .menubar > button:hover, .menubar > button.open { background: rgba(255,255,255,.16); }
 .save-state { color: rgba(255,255,255,.75); font-size: 12px; }
 .menu { position: fixed; z-index: 60; background: #222b38; border: 1px solid var(--line); border-radius: 8px; padding: 5px; min-width: 230px; box-shadow: 0 10px 30px rgba(0,0,0,.5); max-height: 80vh; overflow: auto; }

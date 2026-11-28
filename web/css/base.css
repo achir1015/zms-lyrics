@@ -52,7 +52,7 @@ input[type=color] { width: 40px; height: 26px; padding: 0; border: 1px solid var
 .credit { color: var(--fg2); font-size: 12px; margin-top: 18px; }
 
 /* 上方列 */
-.topbar { height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: linear-gradient(90deg, var(--tb1), var(--tb2)); box-shadow: 0 2px 8px rgba(0,0,0,.35); z-index: 5; }
+.topbar { box-sizing: border-box; height: calc(52px + env(safe-area-inset-top, 0px)); flex: none; display: flex; align-items: center; gap: 8px; padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)); background: linear-gradient(90deg, var(--tb1), var(--tb2)); box-shadow: 0 2px 8px rgba(0,0,0,.35); z-index: 5; }
 .tb-logo { width: 34px; height: 34px; border-radius: 8px; }
 .tb-title { font-size: 18px; font-weight: 700; letter-spacing: 1px; }
 .tbtn { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 6px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
