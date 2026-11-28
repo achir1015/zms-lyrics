@@ -152,6 +152,27 @@ def font_file(name):
     return _FONT_CACHE["by"].get((name or "").lower())
 
 
+def _put_fonts(fdir, fonts):
+    """libass 的字型資料夾：內附 Noto Sans TC 五種粗細（一律放，libass 依字重挑；Windows 的 DirectWrite 不會自己找到它們）
+    ＋字幕用到的系統字型。能用硬連結就不複製。"""
+    files = [os.path.join(fonts_dir(), n) for n in sorted(os.listdir(fonts_dir()))] if os.path.isdir(fonts_dir()) else []
+    bundled = {os.path.normcase(os.path.abspath(x)) for x in files}
+    files += [fp for fp in fonts if fp and os.path.normcase(os.path.abspath(fp)) not in bundled]
+    for fp in files:
+        if not fp or not os.path.isfile(fp) or not fp.lower().endswith((".ttf", ".otf", ".ttc")):
+            continue
+        dst = os.path.join(fdir, os.path.basename(fp))
+        if os.path.exists(dst):
+            continue
+        try:
+            os.link(fp, dst)
+        except OSError:
+            try:
+                shutil.copy(fp, dst)
+            except OSError:
+                pass
+
+
 # ==================================================================== 合成影片
 JOBS = {}
 
@@ -190,12 +211,7 @@ def render_start(ass_text, out_path, audio=None, video=None, image=None, color="
                 f.write(ass_text)
             fdir = os.path.join(work, "fonts")
             os.makedirs(fdir, exist_ok=True)
-            for fp in fonts:
-                if fp and os.path.isfile(fp):
-                    try:
-                        shutil.copy(fp, fdir)
-                    except OSError:
-                        pass
+            _put_fonts(fdir, fonts)
             dirs = [d for d in (fdir, fonts_dir()) if d]
             env = dict(os.environ, FONTCONFIG_FILE=_fonts_conf(work, dirs))
             w, h = size
@@ -271,9 +287,7 @@ def snapshot(ass_text, t, out_png, size=(1280, 720), image=None, video=None, col
             f.write(ass_text)
         fdir = os.path.join(work, "fonts")
         os.makedirs(fdir, exist_ok=True)
-        for fp in fonts:
-            if fp and os.path.isfile(fp):
-                shutil.copy(fp, fdir)
+        _put_fonts(fdir, fonts)
         env = dict(os.environ, FONTCONFIG_FILE=_fonts_conf(work, [d for d in (fdir, fonts_dir()) if d]))
         w, h = size
         args = [ffmpeg_exe(), "-y", "-hide_banner", "-nostdin"]

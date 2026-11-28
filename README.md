@@ -10,6 +10,7 @@
 - **語音轉字幕（免費、離線）**：本機 faster-whisper（只用 CPU），每個字都有時間；貼上正確歌詞會自動對齊（辨識錯字也沒關係）；簡體自動轉繁體。
 - **依波形細調（AI）**：分析人聲頻帶的起音點，把每個字的開始對準歌聲，句尾對到聲音結束。
 - **跟著音樂打拍子對時**、貼上歌詞平均分配、波形上拖曳句子邊界與音節分隔線（Aegisub 卡拉OK模式）。
+- **樣式**：字型、大小、粗細（細／一般／中等／粗／特粗）、斜體、顏色、外框、陰影，擺放位置九宮格（上中下 × 左中右）＋離邊緣距離。
 - **30 種卡拉OK特效函數**：經典填色、KTV掃光、彈跳、霓虹燈、發光、彩虹、波浪、震動、打字機、依序飛入、唱完散開、愛心飄飄、雪花、下雨…。點一下套用並播放；或在「ƒ 函數指令」打 `彈跳(高度=30, 唱過顏色=粉紅)`。
 - **相容 Aegisub 模板**：內建 Aegisub 原版 `kara-templater.lua`＋`karaskel`，用 fengari（Lua 5.3）執行，網路上的 Lua 特效範本（.ass）可以「匯入特效範本檔」變成一個函數、一鍵套用。
 - **預覽＝成品**：預覽用 libass（JASSUB）即時繪製；輸出 KTV 影片用 FFmpeg＋libass 把特效燒進 MP4。
@@ -20,10 +21,15 @@
 
 ## 平台
 
-| 平台 | 狀態 |
+| 平台 | 下載／使用 |
 |---|---|
-| Windows 11 | v1.0.0（安裝檔 `ZMSLyrics-Setup-1.0.0.exe`） |
-| macOS、線上版（HTML）、iPhone／iPad（線上安裝）、Android | 規劃中 |
+| Windows 11 | [ZMSLyrics-Setup-1.0.0.exe](https://github.com/achir1015/zms-lyrics/releases/latest)（安裝後桌面有捷徑，程式內可檢查更新） |
+| macOS（Intel／Apple 晶片） | [ZMSLyrics-1.0.0-mac.dmg](https://github.com/achir1015/zms-lyrics/releases/latest)（已簽章與公證） |
+| 線上版（瀏覽器） | https://achir1015.github.io/zms-lyrics/ （資料只存在自己的瀏覽器；語音辨識用瀏覽器內的 Whisper；KTV 影片用即時錄製） |
+| iPhone／iPad | 線上安裝頁 https://achir1015.github.io/zms-lyrics/ios/ （限登記過的裝置） |
+| Android | [ZMSLyrics-1.0.0-android.apk](https://github.com/achir1015/zms-lyrics/releases/latest) |
+
+各平台差異：電腦版有 MariaDB 使用者權限、系統字型、FFmpeg 高畫質輸出與 MCP；線上版與手機版是單人使用、資料存在裝置裡，內建 Noto Sans TC 五種粗細，也可以匯入自己的字型檔。
 
 ## 開發
 
@@ -36,6 +42,10 @@ node tests\engine_test.js                     # 特效引擎測試（30 個特�
 node tests\lua_test.js                        # Aegisub 原版 Lua 模板引擎測試
 .venv\Scripts\python tests\mcp_test.py        # MCP 端到端測試（程式要開著並登入）
 .venv\Scripts\python tools\build_windows.py   # 建置安裝檔
+.venv\Scripts\python tools\make_pages.py      # 線上版 → site/（GitHub Pages 由 .github/workflows/pages.yml 自動部署）
+.venv\Scripts\python android\build.py         # Android APK（金鑰 android/zmslyrics.jks 只在本機，不進 git）
+bash tools/build_macos.sh                     # macOS（在 Mac 上；簽章公證用 tools/mac_in_terminal.sh）
+bash ios/build-ipa.sh                         # iPhone／iPad .ipa（在 Mac 的終端機視窗執行）
 ```
 
 `packaging/mariadb`（MariaDB 10.11 最小檔案）與 `packaging/ffmpeg`（含 libass 的 FFmpeg）不放在 git 裡。
