@@ -22,3 +22,5 @@ ios/build/
 ios/*.xcodeproj/
 run-*.sh
 web/assets/voice/manifest.json
+site/*
+!site/ios/

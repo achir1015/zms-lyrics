@@ -38,7 +38,10 @@
   const safeJson = (s) => { try { return JSON.parse(s); } catch (e) { return {}; } };
   LY.savePref = (p) => { Object.assign(S.pref, p); LY.api('pref', p).catch(() => 0); };
   function fitZoom() {
-    const z = Math.min(1, window.innerWidth / 1360, window.innerHeight / 800);
+    // 手機（窄螢幕）：不縮放，改用直式排版（預覽在上、面板與字幕往下捲）
+    const narrow = window.innerWidth < 820;
+    document.documentElement.classList.toggle('narrow', narrow);
+    const z = narrow ? 1 : Math.min(1, window.innerWidth / 1360, window.innerHeight / 800);
     document.documentElement.style.zoom = z < 0.98 ? Math.max(0.62, z).toFixed(3) : '';
     LY.emit('resize');
   }

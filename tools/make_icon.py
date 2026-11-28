@@ -17,7 +17,7 @@ def lerp(a, b, t):
 
 
 def font(size, weight="Black"):
-    for p in (os.path.join(HERE, "web", "assets", "fonts", "NotoSansTC-VF.ttf"), r"C:\Windows\Fonts\msjhbd.ttc"):
+    for p in (os.path.join(HERE, "tools", "fonts", "NotoSansTC-VF.ttf"), r"C:\Windows\Fonts\msjhbd.ttc"):
         try:
             f = ImageFont.truetype(p, size)
             try:

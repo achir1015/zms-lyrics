@@ -4,9 +4,28 @@
     {
       "name": "lyrics-web",
       "runtimeExecutable": "E:/歌詞字幕編輯工具/zms-lyrics/.venv/Scripts/python.exe",
-      "runtimeArgs": ["E:/歌詞字幕編輯工具/zms-lyrics/main.py", "--web", "8740"],
+      "runtimeArgs": [
+        "E:/歌詞字幕編輯工具/zms-lyrics/main.py",
+        "--web",
+        "8740"
+      ],
       "port": 8740,
       "url": "http://127.0.0.1:8740"
+    },
+    {
+      "name": "lyrics-site",
+      "runtimeExecutable": "E:/歌詞字幕編輯工具/zms-lyrics/.venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8745",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "E:/歌詞字幕編輯工具/zms-lyrics/site"
+      ],
+      "port": 8745,
+      "url": "http://127.0.0.1:8745"
     }
   ]
 }

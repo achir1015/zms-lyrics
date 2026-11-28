@@ -8,13 +8,29 @@
   let js = null, fontsMap = null, rect = { left: 0, top: 0, width: 0, height: 0 }, endAt = null, trackT = null;
 
   // ------------------------------------------------------------ 字型（libass 要字型檔）
-  LY.FONT_BUNDLED = { 'noto sans tc': 'assets/fonts/NotoSansTC-VF.ttf', 'noto sans cjk tc': 'assets/fonts/NotoSansTC-VF.ttf' };
+  // 內建 Noto Sans TC：五種固定粗細（同一個字族名稱，libass 依 Bold 字重自動挑最接近的）
+  const WEIGHT_FILE = { 300: 'Light', 400: 'Regular', 500: 'Medium', 700: 'Bold', 900: 'Black' };
+  const fontUrl = (w) => 'assets/fonts/NotoSansTC-' + WEIGHT_FILE[w] + '.ttf';
+  LY.FONT_BUNDLED = { 'noto sans tc': fontUrl(400), 'noto sans cjk tc': fontUrl(400) };
+  const nearest = (w) => [300, 400, 500, 700, 900].reduce((a, b) => (Math.abs(b - w) < Math.abs(a - w) ? b : a));
+  // 字幕裡用到哪些粗細（樣式的 Bold、文字裡的  標籤）→ libass 預先載入那幾個字型檔
+  function weightsUsed() {
+    const ws = new Set([400]);
+    if (!S.doc) return ws;
+    for (const st of S.doc.styles) ws.add(nearest(LY.Kara.weight(st.Bold)));
+    for (const e of S.doc.events) for (const m of String(e.text).matchAll(/\\b(\d+)/g)) ws.add(nearest(LY.Kara.weight(+m[1])));
+    return ws;
+  }
+  let loadedW = '';
   async function fontMap() {
     if (fontsMap) return fontsMap;
     const abs = (u) => new URL(u, location.href).href;
     fontsMap = {};
     for (const [k, v] of Object.entries(LY.FONT_BUNDLED)) fontsMap[k] = abs(v);
-    if (!LY.LOCAL) {
+    if (LY.LOCAL) {
+      try { for (const f of await LY.LOCAL.fonts()) fontsMap[f.name.toLowerCase()] = f.url; } catch (e) { /* */ }
+      LY.systemFonts = Object.keys(fontsMap);
+    } else {
       try {
         for (const f of await LY.get('fonts')) { const k = f.name.toLowerCase(); if (!fontsMap[k]) fontsMap[k] = abs('/font?k=' + encodeURIComponent(LY.key) + '&n=' + encodeURIComponent(f.name)); }
         LY.systemFonts = Object.keys(fontsMap);
@@ -25,21 +41,29 @@
   // 讓畫面上的量字（Canvas）也用同一個字型
   (function loadBundled() {
     try {
-      const ff = new FontFace('Noto Sans TC', 'url(assets/fonts/NotoSansTC-VF.ttf)', { weight: '100 900' });
-      document.fonts.add(ff);
-      ff.load().then(() => { LY.Kara.resetCache(); LY.emit('fontsready'); }).catch(() => 0);
+      for (const w of Object.keys(WEIGHT_FILE)) {
+        const ff = new FontFace('Noto Sans TC', 'url(' + fontUrl(w) + ')', { weight: String(w) });
+        document.fonts.add(ff);
+        if (w === '400' || w === '700') ff.load().catch(() => 0);
+      }
+      document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', () => { LY.Kara.resetCache(); LY.emit('fontsready'); });
     } catch (e) { /* 舊瀏覽器 */ }
   })();
   LY.fontNames = async () => Object.keys(await fontMap());
+  P.fontMap = fontMap;
+  P.fontFiles = () => [...weightsUsed()].sort().map((w) => new URL(fontUrl(w), location.href).href);
+  P.resetFonts = () => { fontsMap = null; destroyRenderer(); ensureRenderer().catch(LY.err); };
 
   async function ensureRenderer() {
     if (js) return js;
     if (!window.JASSUB) throw new Error('缺少字幕繪圖元件');
     const fm = await fontMap();
+    const ws = [...weightsUsed()].sort();
+    loadedW = ws.join(',');
     const abs = (u) => new URL(u, location.href).href;           // worker 裡的相對網址會以 worker 位置為準，一律用絕對網址
     js = new window.JASSUB({
       canvas, subContent: A.serialize(S.doc), workerUrl: abs('lib/jassub/jassub-worker.js'), wasmUrl: abs('lib/jassub/jassub-worker.wasm'), modernWasmUrl: abs('lib/jassub/jassub-worker-modern.wasm'), legacyWasmUrl: abs('lib/jassub/jassub-worker.wasm.js'),
-      availableFonts: fm, fallbackFont: 'noto sans tc', onDemandRender: false, targetFps: 30, useLocalFonts: false, prescaleHeightLimit: 1440,
+      availableFonts: fm, fonts: ws.map((w) => abs(fontUrl(w))), fallbackFont: 'noto sans tc', onDemandRender: false, targetFps: 30, useLocalFonts: false, prescaleHeightLimit: 1440,
     });
     js.addEventListener && js.addEventListener('error', (e) => console.warn('JASSUB', e));
     layout();
@@ -179,7 +203,11 @@
     applyBg();
     if (what === 'open') return;
     clearTimeout(trackT);
-    trackT = setTimeout(() => { if (js) { js.setTrack(A.serialize(S.doc)); syncTime(); } layout(); }, what === 'text' ? 350 : 120);
+    trackT = setTimeout(() => {
+      if (js && [...weightsUsed()].sort().join(',') !== loadedW) { destroyRenderer(); ensureRenderer().catch(LY.err); return; }   // 用到新的粗細：重新載入字型
+      if (js) { js.setTrack(A.serialize(S.doc)); syncTime(); }
+      layout();
+    }, what === 'text' ? 350 : 120);
   });
   LY.on('fontsready', () => { if (js) js.setTrack(A.serialize(S.doc)); });
 

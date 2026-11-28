@@ -2,6 +2,8 @@
  * 量字寬用 Canvas（和 libass 一樣：字型大小＝字的上緣到下緣總高度）。 */
 (function (LY) {
   const K = (LY.Kara = {});
+  // ASS 的 Bold：0＝一般(400)、1／-1＝粗(700)、其他數字＝字重
+  K.weight = (b) => { b = +b || 0; return b === 0 ? 400 : (b === 1 || b === -1) ? 700 : Math.max(100, Math.min(900, b)); };
   const A = LY.ASS;
   let ctx = null;
   const hcache = {};
@@ -15,7 +17,7 @@
     return ctx;
   }
   function fontCss(st, px) {
-    return (st.Italic ? 'italic ' : '') + (st.Bold && st.Bold !== '0' ? 'bold ' : '') + px.toFixed(2) + 'px "' + st.Fontname + '", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    return (st.Italic ? 'italic ' : '') + (LY.Kara.weight(st.Bold) + ' ') + px.toFixed(2) + 'px "' + st.Fontname + '", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
   }
   // 字型「上緣＋下緣」相對於 em 的比例（libass 用這個高度當字型大小）
   function heightRatio(st) {

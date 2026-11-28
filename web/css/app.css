@@ -177,3 +177,35 @@
 .lesson .n { width: 30px; height: 30px; border-radius: 50%; background: var(--kara); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
 .lesson small { display: block; color: var(--fg2); }
 .pv-full { position: fixed; inset: 0; z-index: 85; background: #000; }
+
+/* 手機（窄螢幕）：直式排版 */
+.narrow .topbar { height: auto; flex-wrap: wrap; padding: 6px 8px; row-gap: 4px; padding-top: max(6px, env(safe-area-inset-top)); }
+.narrow .proj-name { flex: 1; width: auto; min-width: 0; }
+.narrow .proj-artist, .narrow .save-state, .narrow #editor .spacer { display: none; }
+.narrow .menubar { order: 10; width: 100%; margin: 0; overflow-x: auto; scrollbar-width: none; }
+.narrow .menubar > button { flex: none; padding: 6px 10px; }
+.narrow #editor .tbtn .uname { display: none; }
+.narrow .ed-main { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.narrow .ed-top { flex: none; flex-direction: column; min-height: 0; }
+.narrow .pv-col { flex: none; }
+.narrow .pv-stage { flex: none; height: 56vw; min-height: 180px; }
+.narrow .transport { flex-wrap: wrap; }
+.narrow .tp-time { min-width: 0; }
+.narrow .tp-seek { flex: 1 1 100%; order: 10; }
+.narrow .side { flex: none; height: 70vh; border-left: none; border-top: 1px solid var(--line); }
+.narrow .fx-grid { grid-template-columns: repeat(2, 1fr); }
+.narrow .ed-bottom { flex: none; min-height: 70vh; }
+.narrow .wave-wrap { flex-basis: 150px; }
+.narrow .dlg { max-width: 96vw; }
+.narrow .prm { grid-template-columns: 80px 1fr 50px; }
+.narrow .home-head { flex-wrap: wrap; }
+.narrow .home-head h2 { width: 100%; white-space: nowrap; }
+.narrow .home-head .spacer { display: none; }
+.narrow .home-head .btn.big { flex: 1 1 40%; padding: 8px 6px; font-size: 14px; }
+.narrow .home-head .btn.primary { flex-basis: 100%; }
+.narrow .home-steps { flex-wrap: wrap; }
+.narrow .home-steps > * { flex: 1 1 45%; }
+.narrow .tb-title { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.narrow #home .topbar { flex-wrap: nowrap; }
+.narrow .home-steps { grid-template-columns: repeat(2, 1fr); }
+.narrow .home-list, .narrow .songs { grid-template-columns: 1fr; }

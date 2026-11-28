@@ -252,17 +252,40 @@
       return h('span', { class: 'inline' }, c, al);
     };
     const chk = (k, label) => { const i = h('input', { type: 'checkbox', checked: !!+s[k], disabled: ro }); i.addEventListener('change', () => upd(k, i.checked ? -1 : 0)); return h('label', { class: 'inline' }, i, label); };
-    const an = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3,26px)', gap: '2px' } }, [7, 8, 9, 4, 5, 6, 1, 2, 3].map((n) => h('button', { class: 'mini', disabled: ro, style: { background: +s.Alignment === n ? 'var(--kara)' : '' }, onclick: () => upd('Alignment', n), title: '對齊位置 ' + n }, '•')));
-    f.append(h('div', { class: 'sec-h' }, '「' + s.Name + '」樣式'), row('字型', h('div', {}, fontSel, dl)), row('大小', numIn('Fontsize', 4, 400)),
+    const AN = { 7: ['↖', '左上'], 8: ['↑', '上方置中'], 9: ['↗', '右上'], 4: ['←', '左邊中間'], 5: ['●', '正中間'], 6: ['→', '右邊中間'], 1: ['↙', '左下'], 2: ['↓', '下方置中'], 3: ['↘', '右下'] };
+    const an = h('span', { class: 'inline', style: { alignItems: 'center', gap: '8px' } },
+      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3,30px)', gap: '2px' } }, [7, 8, 9, 4, 5, 6, 1, 2, 3].map((n) => h('button', { class: 'mini', disabled: ro, style: { background: +s.Alignment === n ? 'var(--kara)' : '', color: +s.Alignment === n ? '#fff' : '' }, onclick: () => upd('Alignment', n), title: AN[n][1] }, AN[n][0]))),
+      h('span', { class: 'hint', style: { padding: 0 } }, '目前：' + ((AN[+s.Alignment] || AN[2])[1])));
+    // 字的粗細：ASS 的 Bold 欄位可以放字重（0＝一般、-1＝粗、其他數字＝100～900 的字重）
+    const W = [['300', '細'], ['0', '一般'], ['500', '中等'], ['600', '中粗'], ['-1', '粗'], ['900', '特粗']];
+    const wv = String(+s.Bold === 1 ? -1 : +s.Bold === 700 ? -1 : +s.Bold === 400 ? 0 : +s.Bold || 0);
+    const wsel = LY.selectEl(...(W.some((x) => x[0] === wv) ? W : W.concat([[wv, '字重 ' + wv]])), wv, (v) => upd('Bold', +v));
+    wsel.disabled = ro; wsel.style.width = '84px';
+    f.append(h('div', { class: 'sec-h' }, '「' + s.Name + '」樣式'), row('字型', h('div', {}, fontSel, dl, LY.LOCAL ? h('button', { class: 'btn sm', disabled: ro, style: { marginTop: '4px' }, title: '線上版只內建 Noto Sans TC；可以匯入自己的 TTF／OTF 字型檔', onclick: importFont }, '＋ 匯入字型檔') : null)), row('大小', numIn('Fontsize', 4, 400)),
       row('唱過／主要色', colIn('PrimaryColour'), '主要顏色；卡拉OK唱過後的顏色'), row('未唱色', colIn('SecondaryColour'), '卡拉OK還沒唱到的顏色'),
       row('外框色', colIn('OutlineColour')), row('陰影色', colIn('BackColour')),
-      row('字體', h('span', { class: 'inline' }, chk('Bold', '粗'), chk('Italic', '斜'), chk('Underline', '底線'), chk('StrikeOut', '刪除線'))),
+      row('粗細', wsel, '字的粗細（內建的 Noto Sans TC 有細到特粗；其他字型沒有的粗細會用最接近的）'), row('字體', h('span', { class: 'inline' }, chk('Italic', '斜'), chk('Underline', '底線'), chk('StrikeOut', '刪除線'))),
       row('外框粗細', numIn('Outline', 0, 50, 0.5)), row('陰影距離', numIn('Shadow', 0, 50, 0.5)),
       row('外框樣式', (() => { const sel = LY.selectEl(['1', '外框＋陰影'], ['3', '不透明底框'], String(s.BorderStyle || 1), (v) => upd('BorderStyle', +v)); sel.disabled = ro; return sel; })()),
-      row('位置', an, '數字鍵盤的位置：2＝下方置中、8＝上方置中、5＝正中間'),
-      row('邊距 左／右／上下', h('span', { class: 'inline' }, numIn('MarginL', 0, 4000), numIn('MarginR', 0, 4000), numIn('MarginV', 0, 4000))),
+      row('擺放位置', an, '字幕在畫面上的位置：上／中／下 × 左／中／右'),
+      row('離邊緣 左／右／上下', h('span', { class: 'inline' }, numIn('MarginL', 0, 4000), numIn('MarginR', 0, 4000), numIn('MarginV', 0, 4000))),
       row('縮放 寬／高 %', h('span', { class: 'inline' }, numIn('ScaleX', 1, 1000), numIn('ScaleY', 1, 1000))), row('字距', numIn('Spacing', -50, 200, 0.5)), row('旋轉角度', numIn('Angle', -360, 360)));
     pane.append(f);
+  }
+  async function importFont() {
+    const inp = LY.h('input', { type: 'file', accept: '.ttf,.otf,.ttc,.woff,.woff2' });
+    inp.onchange = async () => {
+      const f = inp.files[0];
+      if (!f) return;
+      try {
+        const a = await LY.LOCAL.addFont(f);
+        LY.Preview.resetFonts();
+        LY.edit(() => { A.style(S.doc, curStyle).Fontname = a.family || f.name.replace(/\.[^.]+$/, ''); }, 'style');
+        LY.toast('已匯入字型「' + (a.family || f.name) + '」', 'ok');
+        renderStyles();
+      } catch (e) { LY.err(e); }
+    };
+    inp.click();
   }
   async function newStyle(copy) {
     const n = await LY.prompt(copy ? '複製樣式' : '新樣式', copy ? curStyle + '-複製' : '新樣式', '樣式名稱');

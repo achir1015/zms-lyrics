@@ -13,7 +13,7 @@
     const big = (icon, title, desc, fn, dis) => h('button', { class: 'btn', disabled: !!dis || ro, style: { display: 'block', width: '100%', textAlign: 'left', margin: '6px 0', whiteSpace: 'normal' }, onclick: fn },
       h('b', {}, icon + ' ' + title), h('div', { class: 'hint', style: { padding: '2px 0 0' } }, desc));
     pane.append(h('p', { class: 'hint', style: { padding: 0 } }, '目前 ' + n + ' 句歌詞。建議流程：① 語音轉字幕（有正確歌詞就一起貼上）→ ② 依波形細調 → ③ 到「✨ 特效」選一個卡拉OK特效。'),
-      big('🎙', '語音轉字幕（本機 AI）', LY.LOCAL ? '線上版沒有語音辨識，請用電腦版；或用下面的「跟著音樂打拍子」。' : '用電腦上的免費語音辨識模型聽歌聲，產生每個字都有時間的卡拉OK字幕。貼上正確歌詞的話，會把時間對齊到正確的字。', () => L.asrDialog(), LY.LOCAL || !S.proj.audio),
+      big('🎙', '語音轉字幕（本機 AI）', LY.LOCAL ? '在這台裝置的瀏覽器裡用免費的 Whisper 模型聽歌聲（第一次要下載模型），產生每個字都有時間的卡拉OK字幕。電腦版更快更準。' : '用電腦上的免費語音辨識模型聽歌聲，產生每個字都有時間的卡拉OK字幕。貼上正確歌詞的話，會把時間對齊到正確的字。', () => L.asrDialog(), !S.proj.audio),
       big('📝', '貼上歌詞', '把歌詞（每行一句）貼進來，可以選擇：用語音辨識對時、跟著音樂打拍子、或平均分配時間。', () => L.pasteDialog()),
       big('👆', '跟著音樂打拍子對時', '播放歌曲，每句開始唱的時候按一下空白鍵，簡單又準。', () => L.tapDialog(), !S.proj.media),
       big('🎯', '依波形細調時間（AI）', '用歌聲的起音點把每個字自動對準，句尾對到聲音結束的地方。', () => LY.Wave.tuneDialog(), !S.proj.audio),
@@ -24,7 +24,7 @@
 
   // 新增歌曲後：問要不要馬上語音轉字幕
   L.afterNewSong = async function () {
-    if (LY.LOCAL || !S.proj || !S.proj.audio) return L.pasteDialog();
+    if (!S.proj || !S.proj.audio) return L.pasteDialog();
     let close;
     const r = await LY.dialog({ title: '歌曲已載入 🎵', body: h('div', {}, h('p', {}, '下一步要怎麼建立歌詞字幕？'),
       h('div', { class: 'opt-grid' },
@@ -36,11 +36,11 @@
 
   // ------------------------------------------------------------ 語音轉字幕
   L.asrDialog = async function (lyricsText) {
-    if (LY.LOCAL) return LY.toast('線上版沒有語音辨識，請用電腦版', 'err');
     if (!S.proj || !S.proj.audio) return LY.toast('請先載入歌曲', 'err');
     let models = [];
     try { models = await LY.get('asr_models'); } catch (e) { return LY.err(e); }
-    let model = S.pref.asrModel || 'small';
+    let model = S.pref.asrModel || (LY.LOCAL ? 'base' : 'small');
+    if (models.length && !models.some((m) => m.id === model)) model = models[0].id;
     const opts = h('div', { class: 'opt-grid' });
     const drawOpts = () => { opts.innerHTML = ''; for (const m of models) opts.append(h('div', { class: 'opt' + (m.id === model ? ' on' : ''), onclick: () => { model = m.id; drawOpts(); } }, h('b', {}, m.name + (m.ready ? ' ✓' : '')), h('small', {}, m.desc + (m.ready ? '（已下載）' : '（第一次要下載）')))); };
     drawOpts();
@@ -49,7 +49,7 @@
     const vad = h('input', { type: 'checkbox', checked: true });
     const replace = LY.selectEl(['replace', '取代目前的歌詞'], ['append', '加在後面'], LY.lyricLines().length ? 'replace' : 'replace', () => 0);
     const ok = await LY.dialog({ title: '🎙 語音轉字幕（本機 AI，免費）', width: '640px', body: h('div', {},
-      h('p', { class: 'hint', style: { padding: 0 } }, '在您的電腦上用 faster-whisper 辨識（只用處理器，不會讓顯示卡過熱當機），不會上傳歌曲。一首 4 分鐘的歌，「標準」大約需要 1～4 分鐘。'),
+      h('p', { class: 'hint', style: { padding: 0 } }, LY.LOCAL ? '在這台裝置的瀏覽器裡辨識（transformers.js＋Whisper），歌曲不會上傳。第一次使用要下載模型（約 80～250 MB），之後會留在瀏覽器裡。手機比較慢，一首 4 分鐘的歌可能要好幾分鐘；要更快請用電腦版。' : '在您的電腦上用 faster-whisper 辨識（只用處理器，不會讓顯示卡過熱當機），不會上傳歌曲。一首 4 分鐘的歌，「標準」大約需要 1～4 分鐘。'),
       h('div', { class: 'sec-h' }, '辨識模型'), opts, h('label', { class: 'fld' }, '語言　', lang), h('div', { class: 'sec-h' }, '正確歌詞（建議）'), lyr,
       h('label', { class: 'inline' }, vad, '略過間奏（只辨識有人聲的地方）'), '　', h('label', { class: 'inline' }, '辨識結果：', replace)),
     buttons: [{ label: '取消', value: false }, { label: '開始辨識', primary: true, value: true }] });
@@ -110,12 +110,12 @@
     if (!S.doc) return;
     const ta = h('textarea', { class: 'lyr-box', style: { height: '260px' }, placeholder: '把歌詞貼在這裡，每行一句。空白行會被略過。' });
     ta.value = LY.lyricLines().map((e) => A.strip(e.text).replace(/\\N/g, ' ')).join('\n');
-    let how = preferAsr && !LY.LOCAL && S.proj.audio ? 'asr' : S.proj.media ? 'tap' : 'even';
+    let how = preferAsr && S.proj.audio ? 'asr' : S.proj.media ? 'tap' : 'even';
     const opts = h('div', { class: 'opt-grid', style: { gridTemplateColumns: '1fr 1fr 1fr' } });
     const drawOpts = () => {
       opts.innerHTML = '';
       const o = (id, t, d, dis) => h('div', { class: 'opt' + (how === id ? ' on' : ''), style: dis ? { opacity: 0.4, pointerEvents: 'none' } : null, onclick: () => { how = id; drawOpts(); } }, h('b', {}, t), h('small', {}, d));
-      opts.append(o('asr', '🎙 語音辨識對時', '電腦聽歌聲，對到每個字（最省事）', LY.LOCAL || !S.proj.audio), o('tap', '👆 打拍子對時', '播放時每句開始按一下空白鍵', !S.proj.media), o('even', '⚖ 平均分配', '先平均放，之後再細調'));
+      opts.append(o('asr', '🎙 語音辨識對時', '電腦聽歌聲，對到每個字（最省事）', !S.proj.audio), o('tap', '👆 打拍子對時', '播放時每句開始按一下空白鍵', !S.proj.media), o('even', '⚖ 平均分配', '先平均放，之後再細調'));
     };
     drawOpts();
     const ok = await LY.dialog({ title: '📝 貼上歌詞', width: '620px', body: h('div', {}, ta, h('div', { class: 'sec-h' }, '時間要怎麼對？'), opts),
