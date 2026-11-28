@@ -1,0 +1,47 @@
+# 資料助秘歌詞字幕編輯
+
+把歌曲（MP3／MP4）做成卡拉OK歌詞字幕：**語音轉字幕 → 依波形細調 → 點一下套用卡拉OK特效 → 輸出 ASS／SRT／LRC 或 KTV 影片**。
+功能參考 [Aegisub](https://aegisub.org/) 3.5.1，全部繁體中文，複雜的「自動化／卡拉OK模板」改成**用函數名稱啟動**，不用寫語法。
+
+開發：吳玉柱 先生 與 Claude AI Opus 5.5
+
+## 特色
+
+- **語音轉字幕（免費、離線）**：本機 faster-whisper（只用 CPU），每個字都有時間；貼上正確歌詞會自動對齊（辨識錯字也沒關係）；簡體自動轉繁體。
+- **依波形細調（AI）**：分析人聲頻帶的起音點，把每個字的開始對準歌聲，句尾對到聲音結束。
+- **跟著音樂打拍子對時**、貼上歌詞平均分配、波形上拖曳句子邊界與音節分隔線（Aegisub 卡拉OK模式）。
+- **30 種卡拉OK特效函數**：經典填色、KTV掃光、彈跳、霓虹燈、發光、彩虹、波浪、震動、打字機、依序飛入、唱完散開、愛心飄飄、雪花、下雨…。點一下套用並播放；或在「ƒ 函數指令」打 `彈跳(高度=30, 唱過顏色=粉紅)`。
+- **相容 Aegisub 模板**：內建 Aegisub 原版 `kara-templater.lua`＋`karaskel`，用 fengari（Lua 5.3）執行，網路上的 Lua 特效範本（.ass）可以「匯入特效範本檔」變成一個函數、一鍵套用。
+- **預覽＝成品**：預覽用 libass（JASSUB）即時繪製；輸出 KTV 影片用 FFmpeg＋libass 把特效燒進 MP4。
+- **AI 助理（MCP）**：`ZMSLyricsMCP.exe` 讓 Claude 等 AI 助理呼叫 `apply_effect`、`transcribe`、`preview_frame`、`export_video`… 共 22 個工具，動畫直接在程式畫面播放。
+- 雙語字幕、KTV 雙行交錯、樣式管理員、時間平移、自動前導、清除／清理標籤、選取重疊、尋找取代。
+- MariaDB 資料庫、使用者與權限（歌曲字幕製作、特效與樣式、輸出、共用歌曲、系統管理）、操作紀錄、備份還原。
+- 程式內版本更新、語音動態教學（臺灣神經語音，接近真人）。
+
+## 平台
+
+| 平台 | 狀態 |
+|---|---|
+| Windows 11 | v1.0.0（安裝檔 `ZMSLyrics-Setup-1.0.0.exe`） |
+| macOS、線上版（HTML）、iPhone／iPad（線上安裝）、Android | 規劃中 |
+
+## 開發
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install pywebview==6.2.1 pymysql certifi faster-whisper opencc-python-reimplemented numpy edge-tts pyinstaller pillow
+.venv\Scripts\python main.py --web 8740      # 瀏覽器開 http://127.0.0.1:8740/?k=dev
+.venv\Scripts\python main.py                 # 桌面視窗
+node tests\engine_test.js                     # 特效引擎測試（30 個特效、函數指令、格式轉換）
+node tests\lua_test.js                        # Aegisub 原版 Lua 模板引擎測試
+.venv\Scripts\python tests\mcp_test.py        # MCP 端到端測試（程式要開著並登入）
+.venv\Scripts\python tools\build_windows.py   # 建置安裝檔
+```
+
+`packaging/mariadb`（MariaDB 10.11 最小檔案）與 `packaging/ffmpeg`（含 libass 的 FFmpeg）不放在 git 裡。
+
+## 授權與致謝
+
+- 卡拉OK模板執行器、karaskel：Aegisub（BSD 授權，見 `web/lib/aegisub-lua/Aegisub-license.txt`）
+- libass／JASSUB（ISC、MIT 等，見 `web/lib/jassub/`）、fengari（MIT）、faster-whisper（MIT）、OpenCC（Apache 2.0）、FFmpeg（GPL）、MariaDB（GPL）、Noto Sans TC（OFL）
+- Aegisub 功能清單由官方安裝檔逆向擷取整理：`docs/reverse/Aegisub內定功能清單.md`
