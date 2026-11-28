@@ -23,13 +23,20 @@
 
 | 平台 | 下載／使用 |
 |---|---|
-| Windows 11 | [ZMSLyrics-Setup-1.0.0.exe](https://github.com/achir1015/zms-lyrics/releases/latest)（安裝後桌面有捷徑，程式內可檢查更新） |
-| macOS（Intel／Apple 晶片） | [ZMSLyrics-1.0.0-mac.dmg](https://github.com/achir1015/zms-lyrics/releases/latest)（已簽章與公證） |
+| Windows 11 | [ZMSLyrics-Setup-1.0.1.exe](https://github.com/achir1015/zms-lyrics/releases/latest)（安裝後桌面有捷徑，程式內可檢查更新） |
+| macOS（Intel／Apple 晶片） | [ZMSLyrics-1.0.1-mac.dmg](https://github.com/achir1015/zms-lyrics/releases/latest)（已簽章與公證） |
 | 線上版（瀏覽器） | https://achir1015.github.io/zms-lyrics/ （資料只存在自己的瀏覽器；語音辨識用瀏覽器內的 Whisper；KTV 影片用即時錄製） |
-| iPhone／iPad | 線上安裝頁 https://achir1015.github.io/zms-lyrics/ios/ （限登記過的裝置） |
-| Android | [ZMSLyrics-1.0.0-android.apk](https://github.com/achir1015/zms-lyrics/releases/latest) |
+| iPhone／iPad | 線上安裝頁 https://achir1015.github.io/zms-lyrics/ios/ （限登記過的裝置；iPad 直放、橫放都可以用） |
+| Android | [ZMSLyrics-1.0.1-android.apk](https://github.com/achir1015/zms-lyrics/releases/latest) |
 
 各平台差異：電腦版有 MariaDB 使用者權限、系統字型、FFmpeg 高畫質輸出與 MCP；線上版與手機版是單人使用、資料存在裝置裡，內建 Noto Sans TC 五種粗細，也可以匯入自己的字型檔。
+
+## 版本紀錄
+
+| 版本 | 日期 | 內容 |
+|---|---|---|
+| 1.0.1 | 2026-11-28 | 六個平台都完成實機測試後的修正：iPad 標題列不再被狀態列蓋住、直放時選單排成一行；Android 匯入影片後預覽區不再出現灰色大播放圖示；歌曲清單的「句數」只算歌詞（不算特效產生的行）；語音辨識模型說明文字整理。 |
+| 1.0.0 | 2026-11-28 | 第一版：Windows、macOS、線上版、iPhone／iPad、Android 六個平台。 |
 
 ## 開發
 
