@@ -3,12 +3,18 @@
 #   ZMSLyrics.exe     — 視窗程式
 #   ZMSLyricsMCP.exe  — MCP 伺服器（主控台程式，給 Claude 等 AI 助理用 stdio 連線）
 # 建置：python tools\build_windows.py
+import importlib.util
+import sys
 from PyInstaller.utils.hooks import collect_all, collect_data_files
+
+MAC = sys.platform == 'darwin'
 
 datas = [('web', 'web')]
 binaries = []
-hiddenimports = ['pymysql', 'certifi', 'opencc', 'faster_whisper', 'ctranslate2', 'av', 'tokenizers', 'huggingface_hub', 'numpy']
+hiddenimports = ['pymysql', 'certifi', 'opencc', 'faster_whisper', 'ctranslate2', 'tokenizers', 'huggingface_hub', 'numpy']
 for pkg in ('webview', 'clr_loader', 'pythonnet', 'faster_whisper', 'ctranslate2', 'onnxruntime', 'av', 'tokenizers', 'opencc'):
+    if importlib.util.find_spec(pkg) is None:          # Intel Mac 沒有 onnxruntime、av；Mac 不需要 pythonnet
+        continue
     d, b, h = collect_all(pkg)
     datas += d; binaries += b; hiddenimports += h
 datas += collect_data_files('certifi')
@@ -16,16 +22,20 @@ EXCL = ['tkinter', 'test', 'PIL', 'qrcode', 'torch', 'matplotlib', 'IPython', 'j
 
 a = Analysis(['main.py'], pathex=[], binaries=binaries, datas=datas, hiddenimports=hiddenimports,
              hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=EXCL, noarchive=False, optimize=0)
+WINOPT = {} if MAC else dict(version='build/version.txt', icon=['packaging/icon.ico'])
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='ZMSLyrics', debug=False, bootloader_ignore_signals=False,
           strip=False, upx=False, console=False, disable_windowed_traceback=False, argv_emulation=False, target_arch=None,
-          codesign_identity=None, entitlements_file=None, version='build/version.txt', icon=['packaging/icon.ico'])
+          codesign_identity=None, entitlements_file=None, **WINOPT)
 
 m = Analysis(['mcp_main.py'], pathex=[], binaries=[], datas=[], hiddenimports=[], hookspath=[], hooksconfig={},
              runtime_hooks=[], excludes=EXCL + ['webview', 'numpy', 'faster_whisper', 'pymysql'], noarchive=False, optimize=0)
 mpyz = PYZ(m.pure)
 mexe = EXE(mpyz, m.scripts, [], exclude_binaries=True, name='ZMSLyricsMCP', debug=False, bootloader_ignore_signals=False,
            strip=False, upx=False, console=True, disable_windowed_traceback=False, argv_emulation=False, target_arch=None,
-           codesign_identity=None, entitlements_file=None, version='build/version.txt', icon=['packaging/icon.ico'])
+           codesign_identity=None, entitlements_file=None, **WINOPT)
 
 coll = COLLECT(exe, a.binaries, a.datas, mexe, m.binaries, m.datas, strip=False, upx=False, upx_exclude=[], name='ZMSLyrics')
+
+if MAC:
+    app = BUNDLE(coll, name='ZMSLyrics.app', icon='build-mac/icon.icns', bundle_identifier='com.achir.zmslyrics')

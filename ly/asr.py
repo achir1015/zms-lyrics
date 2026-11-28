@@ -7,7 +7,9 @@
 import difflib
 import os
 import re
+import sys
 import threading
+import types
 import time
 import traceback
 import uuid
@@ -88,10 +90,23 @@ def _download(mid, job):
         raise RuntimeError("模型下載不完整，請檢查網路後再試一次")
 
 
+def _has_vad():
+    """略過間奏要 onnxruntime（Intel Mac 沒有，就整首辨識）。"""
+    try:
+        import onnxruntime  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
 def _get_model(mid):
     with _LOCK:
         if _MODEL.get("id") == mid:
             return _MODEL["m"]
+        try:
+            import av  # noqa: F401
+        except ImportError:                       # Intel Mac 沒有 PyAV：聲音我們自己用 FFmpeg 解碼，faster-whisper 用不到它
+            sys.modules["av"] = types.ModuleType("av")
         from faster_whisper import WhisperModel
         threads = max(2, (os.cpu_count() or 4) - 2)          # 留兩個核心給畫面，電腦不會卡住
         m = WhisperModel(model_path(mid), device="cpu", compute_type="int8", cpu_threads=threads)
@@ -244,7 +259,7 @@ def start(audio_path, model="small", lang="zh", lyrics="", vad=True, duration=0.
             dur = duration or len(pcm) / 16000.0
             prompt = "以下是繁體中文的歌詞，請使用台灣正體字。" if lang in ("zh", "auto") else None
             segs_it, info = m.transcribe(pcm, language=None if lang == "auto" else lang, word_timestamps=True,
-                                         vad_filter=vad, vad_parameters=dict(min_silence_duration_ms=700, speech_pad_ms=300),
+                                         vad_filter=vad and _has_vad(), vad_parameters=dict(min_silence_duration_ms=700, speech_pad_ms=300),
                                          condition_on_previous_text=False, initial_prompt=prompt, beam_size=5,
                                          no_speech_threshold=0.5)
             segs = []
