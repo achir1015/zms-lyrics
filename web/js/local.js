@@ -172,7 +172,7 @@
       if (!rec) throw bizErr('找不到這首歌');
       if (b.name !== undefined && b.name !== null) rec.name = String(b.name || '').trim().slice(0, 120) || '未命名歌曲';
       if (b.artist !== undefined && b.artist !== null) rec.artist = String(b.artist || '').trim().slice(0, 120);
-      if (b.data !== undefined && b.data !== null) { rec.data = b.data; rec.lines = (b.data.events || []).filter((e) => !e.comment).length; }
+      if (b.data !== undefined && b.data !== null) { rec.data = b.data; rec.lines = (b.data.events || []).filter((e) => (!e.comment || e.effect === 'karaoke') && (!e.effect || e.effect === 'karaoke')).length; }   // 只算歌詞行（同 LY.isLyric），不算特效產生的 fx 行
       for (const k of ['media', 'audio', 'bg']) if (b[k] !== undefined && b[k] !== null) rec[k] = b[k] ? +b[k] : null;
       if (b.duration !== undefined && b.duration !== null) rec.duration = +b.duration || 0;
       rec.updated = now();
@@ -293,8 +293,8 @@
   // ------------------------------------------------------------ 語音轉字幕（瀏覽器內 Whisper）
   const ASR = {};
   const MODELS = [
-    { id: 'base', repo: 'Xenova/whisper-base', name: '快速', desc: '最快，適合先產生草稿（第一次下載約 80 MB）', mb: 80 },
-    { id: 'small', repo: 'Xenova/whisper-small', name: '標準（建議）', desc: '比較準，但比較慢（第一次下載約 250 MB）', mb: 250 },
+    { id: 'base', repo: 'Xenova/whisper-base', name: '快速', desc: '最快，適合先產生草稿，約 80 MB', mb: 80 },
+    { id: 'small', repo: 'Xenova/whisper-small', name: '標準（建議）', desc: '比較準，但比較慢，約 250 MB', mb: 250 },
   ];
   ASR.models = async () => {
     let ready = {};

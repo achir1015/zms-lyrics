@@ -241,7 +241,7 @@ class Library(Base):
             vals["artist"] = (artist or "").strip()[:120]
         if data is not None:
             vals["data"] = json.dumps(data, ensure_ascii=False)
-            vals["lines"] = len([e for e in (data.get("events") or []) if not e.get("comment")])
+            vals["lines"] = len([e for e in (data.get("events") or []) if (not e.get("comment") or e.get("effect") == "karaoke") and e.get("effect", "") in ("", "karaoke")])   # 只算歌詞行，不算特效產生的 fx 行
         for k, v in (("media", media_id), ("audio", audio), ("bg", bg)):
             if v is not None:
                 vals[k] = int(v) if v else None

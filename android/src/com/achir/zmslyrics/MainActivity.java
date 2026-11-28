@@ -130,6 +130,12 @@ public class MainActivity extends Activity {
             // 網頁要相機／麥克風：本程式不需要，一律拒絕
             @Override
             public void onPermissionRequest(final PermissionRequest r) { runOnUiThread(r::deny); }
+
+            // 影片還沒播放前，WebView 預設會蓋一個灰色大播放圖示；改成透明，讓預覽背景與字幕照常顯示
+            @Override
+            public android.graphics.Bitmap getDefaultVideoPoster() {
+                return android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888);
+            }
         });
 
         web.loadUrl(ORIGIN + "/index.html");
