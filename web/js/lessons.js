@@ -15,7 +15,7 @@ window.LY_LESSONS = [
     { sel: '#side-tabs [data-tab=lyrics]', do: 'tab:lyrics', say: '打開歌詞與時間分頁。' },
     { sel: '#pane-lyrics', do: 'tab:lyrics', say: '按語音轉字幕，電腦會用免費的本機語音辨識聽歌聲，產生每個字都有時間的卡拉OK字幕，不用上傳歌曲。' },
     { sel: '#pane-lyrics', do: 'tab:lyrics', say: '如果手上有正確的歌詞，一起貼進去，辨識出來的時間會對齊到正確的字，錯字也不用擔心。' },
-    { sel: '#pane-lyrics', do: 'tab:lyrics', say: '也可以用打拍子對時：歌曲播放時，每一句開始唱就按一下空白鍵，簡單又準確。' },
+    { sel: '#pane-lyrics', do: 'tab:lyrics', say: '也可以用打拍子對時：歌曲播放時，每一句開始唱就點一下小白球，用電腦的話按空白鍵也可以，簡單又準確。' },
   ] },
   { id: 'timing', title: '波形與時間細調', desc: '拖曳句子和音節、AI 依波形自動細調', steps: [
     { sel: '#wave', do: 'editor', say: '在波形上點一下會跳到那個時間，連點兩下從那裡開始播放。滾輪可以左右捲動，按住 Ctrl 加滾輪可以放大縮小。' },

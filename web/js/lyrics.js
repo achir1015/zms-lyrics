@@ -15,7 +15,7 @@
     pane.append(h('p', { class: 'hint', style: { padding: 0 } }, '目前 ' + n + ' 句歌詞。建議流程：① 語音轉字幕（有正確歌詞就一起貼上）→ ② 依波形細調 → ③ 到「✨ 特效」選一個卡拉OK特效。'),
       big('🎙', '語音轉字幕（本機 AI）', LY.LOCAL ? '在這台裝置的瀏覽器裡用免費的 Whisper 模型聽歌聲（第一次要下載模型），產生每個字都有時間的卡拉OK字幕。電腦版更快更準。' : '用電腦上的免費語音辨識模型聽歌聲，產生每個字都有時間的卡拉OK字幕。貼上正確歌詞的話，會把時間對齊到正確的字。', () => L.asrDialog(), !S.proj.audio),
       big('📝', '貼上歌詞', '把歌詞（每行一句）貼進來，可以選擇：用語音辨識對時、跟著音樂打拍子、或平均分配時間。', () => L.pasteDialog()),
-      big('👆', '跟著音樂打拍子對時', '播放歌曲，每句開始唱的時候按一下空白鍵，簡單又準。', () => L.tapDialog(), !S.proj.media),
+      big('👆', '跟著音樂打拍子對時', '播放歌曲，每句開始唱的時候點一下小白球（電腦可按空白鍵），簡單又準。', () => L.tapDialog(), !S.proj.media),
       big('🎯', '依波形細調時間（AI）', '用歌聲的起音點把每個字自動對準，句尾對到聲音結束的地方。', () => LY.Wave.tuneDialog(), !S.proj.audio),
       big('✂', '拆字（一字一音節）', '沒有卡拉OK時間的句子，一個字一個音節平均分配。', () => LY.runCommand('拆字()').catch(LY.err)),
       big('⏱', '時間平移', '整首歌字幕太早或太晚：全部往前或往後移。', () => LY.Side.toolDialog('時間平移')),
@@ -115,7 +115,7 @@
     const drawOpts = () => {
       opts.innerHTML = '';
       const o = (id, t, d, dis) => h('div', { class: 'opt' + (how === id ? ' on' : ''), style: dis ? { opacity: 0.4, pointerEvents: 'none' } : null, onclick: () => { how = id; drawOpts(); } }, h('b', {}, t), h('small', {}, d));
-      opts.append(o('asr', '🎙 語音辨識對時', '電腦聽歌聲，對到每個字（最省事）', !S.proj.audio), o('tap', '👆 打拍子對時', '播放時每句開始按一下空白鍵', !S.proj.media), o('even', '⚖ 平均分配', '先平均放，之後再細調'));
+      opts.append(o('asr', '🎙 語音辨識對時', '電腦聽歌聲，對到每個字（最省事）', !S.proj.audio), o('tap', '👆 打拍子對時', '播放時每句開始點一下小白球（或按空白鍵）', !S.proj.media), o('even', '⚖ 平均分配', '先平均放，之後再細調'));
     };
     drawOpts();
     const ok = await LY.dialog({ title: '📝 貼上歌詞', width: '620px', body: h('div', {}, ta, h('div', { class: 'sec-h' }, '時間要怎麼對？'), opts),
@@ -143,23 +143,38 @@
     if (!lines.length) return L.pasteDialog();
     const taps = [];
     const list = h('div', { style: { maxHeight: '300px', overflow: 'auto', fontSize: '18px', lineHeight: '1.9' } });
+    const count = h('span', { class: 'tap-count' });
     const draw = () => {
+      count.textContent = Math.min(taps.length, lines.length) + '／' + lines.length + ' 句';
       list.innerHTML = '';
       lines.forEach((t, i) => list.append(h('div', { style: { padding: '0 8px', borderRadius: '6px', background: i === taps.length ? 'rgba(255,79,154,.25)' : '', color: i < taps.length ? '#3cc8ff' : '' } }, (taps[i] !== undefined ? A.fmtShort(taps[i]) + '　' : '　　　　　　') + t)));
       const cur = list.children[taps.length];
       if (cur) cur.scrollIntoView({ block: 'center' });
     };
     draw();
-    const onKey = (e) => {
-      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (taps.length < lines.length) { taps.push(LY.Preview.time()); draw(); } if (taps.length === lines.length) finish(); }
-      else if (e.key === 'Backspace' || e.key === 'ArrowUp') { e.preventDefault(); taps.pop(); draw(); }
-    };
     let close;
     const finish = () => close && close(true);
+    // 記下一句的開始時間（空白鍵、Enter、點小白球都走這裡）
+    const tap = () => {
+      if (taps.length < lines.length) { taps.push(LY.Preview.time()); draw(); }
+      if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) { /* */ }
+      ball.classList.remove('hit'); void ball.offsetWidth; ball.classList.add('hit');
+      if (taps.length === lines.length) finish();
+    };
+    const undo = () => { taps.pop(); draw(); };
+    const onKey = (e) => {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) tap(); }
+      else if (e.key === 'Backspace' || e.key === 'ArrowUp') { e.preventDefault(); undo(); }
+    };
+    // 手機、平板沒有空白鍵：點小白球。用 pointerdown（手指一碰到就算），比 click 少了放開的延遲，時間比較準
+    const ball = h('button', { class: 'tap-ball', type: 'button', title: '點一下＝按空白鍵', 'aria-label': '這一句開始唱了',
+      onpointerdown: (e) => { e.preventDefault(); tap(); }, onclick: (e) => e.preventDefault() }, h('span', {}, '點'));
+    const back = h('button', { class: 'btn sm', type: 'button', onclick: undo }, '↶ 上一句');
     document.addEventListener('keydown', onKey, true);
     LY.Preview.play(0);
-    const ok = await LY.dialog({ title: '👆 打拍子對時：每句開始唱的時候按「空白鍵」', width: '620px',
-      body: h('div', {}, h('p', { class: 'hint', style: { padding: 0 } }, '歌曲已開始播放。粉紅色那一句開始唱的瞬間按空白鍵（或 Enter）；按錯了按 Backspace 回上一句。全部按完會自動結束。'), list),
+    const ok = await LY.dialog({ title: '👆 打拍子對時：每句開始唱的時候點小白球（或按空白鍵）', width: '620px',
+      body: h('div', {}, h('p', { class: 'hint', style: { padding: 0 } }, '歌曲已開始播放。粉紅色那一句開始唱的瞬間，點一下下面的小白球（電腦也可以按空白鍵或 Enter）；按錯了點「上一句」（或按 Backspace）。全部點完會自動結束。'), list,
+        h('div', { class: 'tap-row' }, back, ball, count)),
       buttons: [{ label: '取消', value: false }, { label: '完成', primary: true, value: true }], esc: false, onOpen: (b, c) => (close = c) });
     document.removeEventListener('keydown', onKey, true);
     LY.Preview.pause();

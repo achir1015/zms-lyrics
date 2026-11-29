@@ -212,3 +212,17 @@
 .narrow #home .topbar { flex-wrap: nowrap; }
 .narrow .home-steps { grid-template-columns: repeat(2, 1fr); }
 .narrow .home-list, .narrow .songs { grid-template-columns: 1fr; }
+
+/* 打拍子對時的小白球（手機、平板沒有空白鍵，點它就等於按空白鍵） */
+.tap-row { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 14px; }
+.tap-row .tap-count { min-width: 64px; color: var(--fg2); font-size: 14px; }
+.tap-row .btn { min-width: 64px; }
+.tap-ball { width: 104px; height: 104px; border-radius: 50%; border: 3px solid #cfd8e6; cursor: pointer; flex: none;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f2f5fa 45%, #c9d2e0 100%);
+  box-shadow: 0 6px 16px rgba(0,0,0,.45), inset 0 -6px 12px rgba(0,0,0,.12);
+  color: #2a3346; font-size: 20px; font-weight: 700; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent; transition: transform .06s; }
+.tap-ball:active { transform: scale(.92); }
+.tap-ball.hit { animation: tapHit .35s ease-out; }
+@keyframes tapHit { 0% { box-shadow: 0 0 0 0 rgba(255,79,154,.75), 0 6px 16px rgba(0,0,0,.45); } 100% { box-shadow: 0 0 0 26px rgba(255,79,154,0), 0 6px 16px rgba(0,0,0,.45); } }
+.narrow .tap-ball { width: 120px; height: 120px; }
