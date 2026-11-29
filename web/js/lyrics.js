@@ -17,6 +17,8 @@
       big('📝', '貼上歌詞', '把歌詞（每行一句）貼進來，可以選擇：用語音辨識對時、跟著音樂打拍子、或平均分配時間。', () => L.pasteDialog()),
       big('👆', '跟著音樂打拍子對時', '播放歌曲，每句開始唱的時候點一下小白球（電腦可按空白鍵），簡單又準。', () => L.tapDialog(), !S.proj.media),
       big('🎯', '依波形細調時間（AI）', '用歌聲的起音點把每個字自動對準，句尾對到聲音結束的地方。', () => LY.Wave.tuneDialog(), !S.proj.audio),
+      big('🎤', 'AI 分離人聲（純人聲音軌）' + (LY.Vocal.has() ? ' ✓' : ''), LY.Vocal.has() ? '已經有純人聲音軌。波形工具列按「人聲」可以切換顯示；要重新分離再按一次。' : '伴奏太大聲、蓋過人聲時用：AI 把歌聲分離出來（同 UVR5 的 Kim_Vocal_2），看得出每一句真正唱完的地方。只用處理器，第一次要下載約 67 MB。', () => LY.Vocal.dialog(), !(S.proj.audio || S.proj.media)),
+      big('🏁', '句尾對齊人聲（動畫在人聲停時完成）', '每一句的卡拉OK動畫在歌手唱完的那一刻完成，不會跟著後面的音樂繼續跑。有純人聲音軌最準。可用 D／W 聽句尾前後 0.5 秒確認。', () => LY.Vocal.alignDialog(), !n),
       big('✂', '拆字（一字一音節）', '沒有卡拉OK時間的句子，一個字一個音節平均分配。', () => LY.runCommand('拆字()').catch(LY.err)),
       big('⏱', '時間平移', '整首歌字幕太早或太晚：全部往前或往後移。', () => LY.Side.toolDialog('時間平移')),
       big('🌐', '雙語字幕', '複製時間軸做第二語言（例如中英對照），獨立樣式放上方或下方。', () => LY.Side.toolDialog('雙語字幕')));
@@ -102,7 +104,7 @@
       S.doc.events = S.doc.events.concat(evs);
       if (evs[0]) { S.cur = evs[0].id; S.sel = new Set([evs[0].id]); }
     }, 'asr');
-    if (S.doc.events.some(LY.isTpl)) LY.runCommand('套用卡拉OK模板()', { quiet: true }).catch(LY.err);
+    LY.Vocal.run(evs).catch(LY.err);          // 句尾對齊人聲（也會重新套用卡拉OK模板）
   };
 
   // ------------------------------------------------------------ 貼上歌詞
@@ -192,6 +194,8 @@
       const f = LY.lyricLines()[0]; if (f) { S.cur = f.id; S.sel = new Set([f.id]); }
     }, 'lyrics');
     LY.toast('已對好 ' + taps.length + ' 句的時間。接著建議「依波形細調時間」，讓每個字更準。', 'ok');
+    // 每句結束＝下一句開始前，動畫會一路拖到下一句 → 句尾對齊人聲（動畫在人聲停時完成）
+    setTimeout(() => LY.Vocal.run(LY.lyricLines()).catch(LY.err), 1200);
   };
 
   LY.on('doc', (w) => { if (w !== 'text' && w !== 'drag' && $('#pane-lyrics').classList.contains('on')) L.renderPane(); });

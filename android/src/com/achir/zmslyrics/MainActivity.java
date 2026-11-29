@@ -166,6 +166,10 @@ public class MainActivity extends Activity {
             Map<String, String> h = new HashMap<>();
             h.put("Cache-Control", "no-store");
             h.put("Access-Control-Allow-Origin", ORIGIN);
+            // 跨來源隔離：網頁可以用多執行緒（AI 分離人聲快約 4 倍）
+            h.put("Cross-Origin-Opener-Policy", "same-origin");
+            h.put("Cross-Origin-Embedder-Policy", "require-corp");
+            h.put("Cross-Origin-Resource-Policy", "same-origin");
             String range = null;
             if (reqHeaders != null) for (Map.Entry<String, String> e : reqHeaders.entrySet()) if ("range".equalsIgnoreCase(e.getKey())) range = e.getValue();
             if (m.startsWith("audio/") || m.startsWith("video/")) {

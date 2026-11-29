@@ -8,6 +8,8 @@ import Network
 /// - POST /__save?name=檔名：網頁輸出的字幕檔或 KTV 影片傳進來 → 存到暫存資料夾 → 開分享選單（存到照片、檔案、LINE…）
 final class LocalServer {
     static let shared = LocalServer()
+    /// 跨來源隔離標頭：讓網頁可以用 SharedArrayBuffer（多執行緒的 AI 分離人聲）
+    static let isolation = "Cross-Origin-Opener-Policy: same-origin\r\nCross-Origin-Embedder-Policy: require-corp\r\nCross-Origin-Resource-Policy: same-origin\r\n"
     private(set) var port: UInt16 = 48591
     private var listener: NWListener?
     private let queue = DispatchQueue(label: "zms.server", attributes: .concurrent)
@@ -119,11 +121,12 @@ final class LocalServer {
                 send(c, "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */\(total)\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", nil)
                 return
             }
-            let h = "HTTP/1.1 206 Partial Content\r\nContent-Type: \(type)\r\nAccept-Ranges: bytes\r\nContent-Range: bytes \(start)-\(end)/\(total)\r\nContent-Length: \(end - start + 1)\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
+            let h = "HTTP/1.1 206 Partial Content\r\nContent-Type: \(type)\r\nAccept-Ranges: bytes\r\nContent-Range: bytes \(start)-\(end)/\(total)\r\nContent-Length: \(end - start + 1)\r\nCache-Control: no-store\r\n\(LocalServer.isolation)Connection: close\r\n\r\n"
             send(c, h, body.subdata(in: start..<(end + 1)))
             return
         }
-        let h = "HTTP/1.1 200 OK\r\nContent-Type: \(type)\r\nAccept-Ranges: bytes\r\nContent-Length: \(total)\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
+        // 跨來源隔離（COOP／COEP）：網頁可以用多執行緒，AI 分離人聲快約 4 倍
+        let h = "HTTP/1.1 200 OK\r\nContent-Type: \(type)\r\nAccept-Ranges: bytes\r\nContent-Length: \(total)\r\nCache-Control: no-store\r\n\(LocalServer.isolation)Connection: close\r\n\r\n"
         send(c, h, body)
     }
 

@@ -359,6 +359,11 @@
     for (const e of realLines(sel(doc, ctx))) { e.text = A.strip(e.text); if (K.autoSplit(e, 'char')) n++; }
     return { doc, msg: '已重新拆 ' + n + ' 行' };
   });
+  FX.tool(['句尾對齊人聲', '對齊句尾', 'align_line_ends'], '每一句的卡拉OK動畫在人聲停下來的那一刻完成（不跟著後面的音樂繼續跑）。有 AI 分離的純人聲音軌最準；沒有的話會限制每句最後一個字的長度。', [], async (doc, a, ctx) => {
+    const act = LY.Vocal ? await LY.Vocal.activity().catch(() => null) : null;
+    const r = LY.Vocal.alignEndsSync(realLines(sel(doc, ctx)), act, doc);
+    return { doc, msg: '句尾對齊：調整了 ' + r.changed + ' 句' + (r.vocal ? '（依人聲停頓 ' + r.byVocal + ' 句）' : '（沒有純人聲音軌，依字長限制）') };
+  });
   FX.tool(['時間平移', '移動時間', 'shift_times'], '把字幕時間整體往後（正數）或往前（負數）移動。', [num('秒', 0.5, -3600, 3600, 0.01, '秒')], (doc, a, ctx) => {
     const d = Math.round((Number(a.秒 !== undefined ? a.秒 : a[0]) || 0) * 1000);
     for (const e of sel(doc, ctx)) { e.start = Math.max(0, e.start + d); e.end = Math.max(e.start, e.end + d); }

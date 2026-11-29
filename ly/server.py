@@ -610,6 +610,13 @@ class Handler(BaseHTTPRequestHandler):
         u = urllib.parse.urlsplit(self.path)
         return u.path, {k: v[-1] for k, v in urllib.parse.parse_qs(u.query).items()}
 
+    def end_headers(self):
+        # 跨來源隔離：讓網頁可以用多執行緒（SharedArrayBuffer），AI 分離人聲快約 4 倍
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        super().end_headers()
+
     def _send(self, code, data, ctype="application/json; charset=utf-8", extra=None):
         if not isinstance(data, (bytes, bytearray)):
             data = json.dumps(data, ensure_ascii=False, default=str).encode("utf-8")

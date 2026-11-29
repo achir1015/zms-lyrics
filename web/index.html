@@ -113,7 +113,11 @@
       <div class="wave-tools">
         <span class="hint" id="wave-hint">波形：點一下跳到該時間；拖曳句子的左右邊界改時間；下方音節列拖曳字與字之間的分隔線</span>
         <div class="spacer"></div>
+        <button class="mini" id="wv-src" title="波形顯示原音或 AI 分離出的純人聲" style="display:none">人聲</button>
         <button class="mini" id="wv-spec" title="切換波形／頻譜">頻譜</button>
+        <input type="range" id="wv-gain" min="0.4" max="2.5" step="0.1" value="1" title="頻譜亮度" style="width:70px;display:none">
+        <button class="mini" id="wv-tail" title="聽句尾前 0.5 秒（D）：應該聽得到最後一個字的尾音">◀尾 D</button>
+        <button class="mini" id="wv-after" title="聽句尾後 0.5 秒（W）：應該只剩音樂或安靜">後▶ W</button>
         <button class="mini" id="wv-zoomout" title="縮小（看更長的時間）">－</button>
         <button class="mini" id="wv-zoomin" title="放大（看更細）">＋</button>
         <button class="mini" id="wv-follow" title="播放時畫面跟著跑">跟隨 ✓</button>
@@ -143,6 +147,7 @@
 <script src="js/app.js"></script>
 <script src="js/preview.js"></script>
 <script src="js/wave.js"></script>
+<script src="js/vocal.js"></script>
 <script src="js/grid.js"></script>
 <script src="js/fxpanel.js"></script>
 <script src="js/lyrics.js"></script>

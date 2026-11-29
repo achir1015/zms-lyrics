@@ -53,7 +53,11 @@ def main():
     html = html.replace("</head>", head + "</head>", 1)
     html = html.replace("<script>LY.boot();</script>",
                         "<script>LY.boot();\nif ('serviceWorker' in navigator && location.protocol === 'https:' && !window.ZMSIOS && !window.ZMSAndroid)"
-                        " navigator.serviceWorker.register('sw.js');</script>", 1)
+                        " navigator.serviceWorker.register('sw.js').then(() => {\n"
+                        "  // 第一次載入時還沒有 service worker 補上的跨來源隔離標頭 → 重新整理一次，AI 分離人聲才能用多執行緒\n"
+                        "  const again = () => { if (!self.crossOriginIsolated && !sessionStorage.zmsCoi) { sessionStorage.zmsCoi = 1; location.reload(); } };\n"
+                        "  if (navigator.serviceWorker.controller) again(); else navigator.serviceWorker.addEventListener('controllerchange', again);\n"
+                        "}).catch(() => 0);</script>", 1)
     open(p, "w", encoding="utf-8").write(html)
 
     json.dump({"name": APP_NAME, "short_name": "歌詞字幕", "start_url": "./", "display": "standalone",
@@ -74,12 +78,19 @@ def main():
     sw = """const CACHE = %s;
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html']))); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+// 跨來源隔離（GitHub Pages 不能自己設標頭，由這裡補上）：網頁可以用多執行緒，AI 分離人聲快約 4 倍
+const coi = (r) => {
+  if (!r || !r.status || r.type === 'opaque') return r;
+  const h = new Headers(r.headers);
+  h.set('Cross-Origin-Opener-Policy', 'same-origin'); h.set('Cross-Origin-Embedder-Policy', 'require-corp'); h.set('Cross-Origin-Resource-Policy', 'same-origin');
+  return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
+};
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/ios/')) return;
   const code = /\\.(html|js|mjs|css|webmanifest)$|\\/$/.test(u.pathname);
   e.respondWith(code
-    ? fetch(e.request).then((r) => { const c = r.clone(); caches.open(CACHE).then((x) => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request))
+    ? fetch(e.request).then((r) => { const c = r.clone(); caches.open(CACHE).then((x) => x.put(e.request, c)); return coi(r); }).catch(() => caches.match(e.request).then(coi))
     : caches.match(e.request).then((m) => m || fetch(e.request).then((r) => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then((x) => x.put(e.request, c)); } return r; })));
 });
 """ % json.dumps(cache)

@@ -408,7 +408,9 @@
     ]],
     ['音訊', () => [
       ['🎙 語音轉字幕（本機 AI）…', () => LY.Lyrics.asrDialog()], ['📝 貼上歌詞並自動對時…', () => LY.Lyrics.pasteDialog(true)], null,
-      ['〰 波形／頻譜切換', () => LY.Wave.toggleSpectrum()], ['🎯 依波形細調時間…', () => LY.Wave.tuneDialog()],
+      ['〰 波形／頻譜切換', () => LY.Wave.toggleSpectrum()], ['🎯 依波形細調時間…', () => LY.Wave.tuneDialog()], null,
+      ['🎤 AI 分離人聲（純人聲音軌）…', () => LY.Vocal.dialog()], ['🎯 句尾對齊人聲（動畫在人聲停時完成）…', () => LY.Vocal.alignDialog()],
+      ['👂 聽句尾前 0.5 秒', () => LY.Wave.playTail(), 'D'], ['👂 聽句尾後 0.5 秒', () => LY.Wave.playAfter(), 'W'],
     ]],
     ['自動化', () => [
       '卡拉OK特效（函數名稱啟動）',
@@ -453,6 +455,8 @@
     else if (e.ctrlKey && k === 'h') { e.preventDefault(); LY.Grid.findReplace(); }
     else if (e.key === ' ') { e.preventDefault(); LY.Preview.toggle(); }
     else if (k === 'r') { e.preventDefault(); LY.Preview.playLine(); }
+    else if (k === 'd' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); LY.Wave.playTail(); }
+    else if (k === 'w' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); LY.Wave.playAfter(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); LY.step(-1); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); LY.step(1); }
     else if (e.key === 'Delete') { e.preventDefault(); LY.Grid.del(); }

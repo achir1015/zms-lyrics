@@ -8,6 +8,7 @@
   const cv = $('#wave'), kbar = $('#kbar');
   const ctx = cv.getContext('2d');
   let audio = null;            // { sr, data:Float32Array, dur(ms), mip:[{min,max}] }
+  let source = 'mix', specGain = 1;      // 波形來源：mix＝原音、vocal＝AI 分離的純人聲；頻譜亮度
   let view = { start: 0, msPerPx: 12 }, spectrum = false, follow = true, drag = null, hoverX = -1, onsetCache = null, specCache = null;
   const css = () => ({ w: cv.clientWidth, h: cv.clientHeight });
 
@@ -61,7 +62,47 @@
   $('#wv-zoomin').addEventListener('click', () => zoom(1 / 1.5));
   $('#wv-zoomout').addEventListener('click', () => zoom(1.5));
   $('#wv-follow').addEventListener('click', (e) => { follow = !follow; e.target.textContent = follow ? '跟隨 ✓' : '跟隨'; });
-  W.toggleSpectrum = () => { spectrum = !spectrum; specCache = null; $('#wv-spec').textContent = spectrum ? '波形' : '頻譜'; draw(); };
+  W.toggleSpectrum = () => { spectrum = !spectrum; specCache = null; $('#wv-spec').textContent = spectrum ? '波形' : '頻譜'; $('#wv-gain').style.display = spectrum ? '' : 'none'; draw(); };
+  $('#wv-gain').addEventListener('input', (e) => { specGain = +e.target.value; specCache = null; draw(); });
+  // 波形來源：原音／純人聲（有 AI 分離的人聲音軌才顯示按鈕）
+  W.source = () => source;
+  W.setSource = function (s) {
+    source = s === 'vocal' && LY.Vocal && LY.Vocal.has() ? 'vocal' : 'mix';
+    W.syncSourceButton();
+    loadAudio(source === 'vocal' ? LY.Vocal.id() : (S.proj && (S.proj.audio || S.proj.media)));
+  };
+  W.syncSourceButton = function () {
+    const b = $('#wv-src'), has = LY.Vocal && LY.Vocal.has();
+    b.style.display = has ? '' : 'none';
+    b.textContent = source === 'vocal' ? '人聲 ✓' : '人聲';
+    b.title = source === 'vocal' ? '目前顯示 AI 分離的純人聲；點一下回到原音' : '顯示 AI 分離的純人聲（伴奏太大聲時比較看得出句尾）';
+  };
+  $('#wv-src').addEventListener('click', () => W.setSource(source === 'vocal' ? 'mix' : 'vocal'));
+  // 聽覺驗證（同 Aegisub 的 D／W）：句尾前 0.5 秒應該聽得到最後一個字的尾音；句尾後 0.5 秒應該只剩音樂或安靜
+  // 句尾＝卡拉OK動畫完成的時間（有 \k 音節時），沒有音節就用字幕結束時間
+  W.lineEnd = function (e) {
+    if (!e) return 0;
+    if (A.hasKaraoke(e.text)) { let t = e.start; for (const s of K.parseSyls(e)) t += s.dur; return t; }
+    return e.end;
+  };
+  W.playTail = function () { const e = LY.curEv(); if (!e) return; const t = W.lineEnd(e); playRange(Math.max(e.start, t - 500), t); };
+  W.playAfter = function () { const e = LY.curEv(); if (!e) return; const t = W.lineEnd(e); playRange(t, t + 500); };
+  let vocalEl = null;
+  function playRange(a, b) {
+    if (source === 'vocal' && LY.Vocal.has()) {            // 純人聲模式：聽純人聲
+      if (!vocalEl) vocalEl = new Audio();
+      const u = LY.mediaURL(LY.Vocal.id());
+      if (vocalEl.src !== u) vocalEl.src = u;
+      LY.Preview.pause();
+      vocalEl.currentTime = a / 1000; vocalEl.play().catch(() => 0);
+      clearTimeout(playRange.t); playRange.t = setTimeout(() => vocalEl.pause(), b - a);
+      W.mark(a, b);
+    } else { LY.Preview.play(a, b); W.mark(a, b); }
+  }
+  let markRange = null;
+  W.mark = (a, b) => { markRange = [a, b]; draw(); clearTimeout(W.mark.t); W.mark.t = setTimeout(() => { markRange = null; draw(); }, Math.max(600, b - a + 300)); };
+  $('#wv-tail').addEventListener('click', () => W.playTail());
+  $('#wv-after').addEventListener('click', () => W.playAfter());
   $('#wv-spec').addEventListener('click', W.toggleSpectrum);
 
   // ------------------------------------------------------------ 畫
@@ -100,6 +141,9 @@
       ctx.fillRect(x, 0, 1, 6);
       ctx.fillText(A.fmtShort(t).replace(/\.00$/, ''), x + 3, 10);
     }
+    // 聽覺驗證正在播放的範圍（D／W）
+    if (markRange) { ctx.fillStyle = 'rgba(255,200,0,0.22)'; ctx.fillRect(t2x(markRange[0]), 14, Math.max(2, t2x(markRange[1]) - t2x(markRange[0])), hh - 14); }
+    if (source === 'vocal') { ctx.fillStyle = '#ffd34d'; ctx.font = 'bold 11px "Microsoft JhengHei", "Noto Sans TC"'; ctx.fillText('純人聲', w - 52, 26); }
     if (!S.doc) return;
     // 字幕行
     const ls = LY.lyricLines();
@@ -158,7 +202,7 @@
         fft(re, im);
         for (let y = 0; y < hh; y++) {
           const bin = Math.floor((1 - y / hh) * maxBin);
-          const m = Math.log10(1 + 40 * Math.hypot(re[bin], im[bin])) / 2.2;
+          const m = Math.log10(1 + 40 * specGain * specGain * Math.hypot(re[bin], im[bin])) / 2.2;
           const v = Math.max(0, Math.min(1, m));
           const o = (y * img.width + x) * 4;
           img.data[o] = 255 * Math.min(1, v * 2.2); img.data[o + 1] = 255 * Math.max(0, v * 1.6 - 0.5); img.data[o + 2] = 120 + 120 * (1 - v); img.data[o + 3] = 255;
@@ -356,7 +400,7 @@
       const abs = [];
       let t = ev.start;
       for (const s of sy) { abs.push(t); t += s.dur; }
-      const end0 = ev.end;
+      const end0 = t;                           // 卡拉OK動畫結束（可能比字幕顯示的結束早）
       const out = abs.slice();
       for (let i = 0; i < abs.length; i++) {
         if (i === 0 && opt.keepStart) continue;
@@ -383,8 +427,8 @@
         newEnd = Math.max(newEnd, out[out.length - 1] + 120);
       }
       const ns = sy.map((s, i) => Object.assign({}, s, { dur: (i + 1 < out.length ? out[i + 1] : newEnd) - out[i] }));
-      if (out[0] !== ev.start || newEnd !== ev.end || ns.some((s, i) => s.dur !== sy[i].dur)) moved++;
-      ev.start = out[0]; ev.end = newEnd;
+      if (out[0] !== ev.start || newEnd !== end0 || ns.some((s, i) => s.dur !== sy[i].dur)) moved++;
+      ev.start = out[0]; ev.end = Math.max(newEnd, ev.end);
       K.setSyllables(ev, ns);
     }
     return moved;
@@ -408,9 +452,12 @@
     await new Promise((r) => setTimeout(r, 30));
     try {
       let n = 0;
+      const act = fixEnd.checked && LY.Vocal ? await LY.Vocal.activity().catch(() => null) : null;
       LY.edit(() => {
         const evs = scope.value === 'sel' ? S.doc.events.filter((e) => S.sel.has(e.id) && LY.isLyric(e)) : LY.lyricLines();
         n = W.tune(evs, +sl.value, { keepStart: keepStart.checked, fixEnd: fixEnd.checked });
+        // 句尾：動畫在人聲停下來時完成（有純人聲音軌最準；沒有就限制最後一個字的長度）
+        if (fixEnd.checked && LY.Vocal) LY.Vocal.alignEndsSync(evs, act);
       }, 'tune');
       b.close();
       LY.toast('已細調 ' + n + ' 句。按 R 播放目前這一句聽聽看，不滿意可以按 Ctrl+Z 復原。', 'ok');
@@ -419,7 +466,8 @@
   };
 
   // ------------------------------------------------------------ 事件
-  LY.on('open', (p) => { view = { start: 0, msPerPx: 12 }; loadAudio(p.audio || p.media); });
+  LY.on('open', (p) => { view = { start: 0, msPerPx: 12 }; source = 'mix'; W.syncSourceButton(); loadAudio(p.audio || p.media); });
+  LY.on('vocal', () => W.syncSourceButton());
   LY.on('close', () => { audio = null; });
   LY.on('cur', () => { const e = LY.curEv(); const { w } = css(); if (e && (t2x(e.start) < 0 || t2x(e.end) > w)) W.focusCurrent(); else draw(); });
   LY.on('doc', () => draw());

@@ -105,9 +105,13 @@
     await tx('blobs', 'readonly', (s) => Promise.all(miss.map(async (id) => { const b = await P(s.get(+id)); if (b) URLS.set(+id, URL.createObjectURL(b)); })));
   }
   const blobOf = (id) => getOne('blobs', +id);
-  function walk(o, ids) {              // 字幕資料裡用到的素材（背景圖片）
+  function walk(o, ids) {              // 字幕資料裡用到的素材（背景圖片、純人聲音軌）
     if (Array.isArray(o)) o.forEach((v) => walk(v, ids));
-    else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (k === 'image' && typeof v === 'number') ids.add(v); else if (typeof v === 'object') walk(v, ids); }
+    else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) {
+      if (k === 'image' && typeof v === 'number') ids.add(v);
+      else if (k === 'vocal' && v && v.id) ids.add(+v.id);           // AI 分離的純人聲音軌
+      else if (typeof v === 'object') walk(v, ids);
+    }
     return ids;
   }
 

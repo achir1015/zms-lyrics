@@ -9,6 +9,8 @@
 
 - **語音轉字幕（免費、離線）**：本機 faster-whisper（只用 CPU），每個字都有時間；貼上正確歌詞會自動對齊（辨識錯字也沒關係）；簡體自動轉繁體。
 - **依波形細調（AI）**：分析人聲頻帶的起音點，把每個字的開始對準歌聲，句尾對到聲音結束。
+- **AI 分離人聲（純人聲音軌）**：伴奏太大聲時，用 UVR5 的 MDX-Net「Kim_Vocal_2」模型把歌聲分離出來（onnxruntime-web，只用處理器、不用顯示卡；第一次下載約 67 MB），波形／頻譜可切換「原音／純人聲」。
+- **句尾對齊人聲**：每一句的卡拉OK動畫在歌手唱完的那一刻完成，不會跟著後面的音樂繼續跑（有純人聲音軌最準；沒有時限制最後一個字的長度）；語音轉字幕、打拍子、依波形細調後自動套用。按 **D／W** 聽句尾前／後 0.5 秒確認（同 Aegisub）。
 - **跟著音樂打拍子對時**（手機、平板點畫面上的小白球，電腦按空白鍵）、貼上歌詞平均分配、波形上拖曳句子邊界與音節分隔線（Aegisub 卡拉OK模式）。
 - **樣式**：字型、大小、粗細（細／一般／中等／粗／特粗）、斜體、顏色、外框、陰影，擺放位置九宮格（上中下 × 左中右）＋離邊緣距離。
 - **30 種卡拉OK特效函數**：經典填色、KTV掃光、彈跳、霓虹燈、發光、彩虹、波浪、震動、打字機、依序飛入、唱完散開、愛心飄飄、雪花、下雨…。點一下套用並播放；或在「ƒ 函數指令」打 `彈跳(高度=30, 唱過顏色=粉紅)`。
@@ -23,11 +25,11 @@
 
 | 平台 | 下載／使用 |
 |---|---|
-| Windows 11 | [ZMSLyrics-Setup-1.0.2.exe](https://github.com/achir1015/zms-lyrics/releases/latest)（安裝後桌面有捷徑，程式內可檢查更新） |
-| macOS（Intel／Apple 晶片） | [ZMSLyrics-1.0.2-mac.dmg](https://github.com/achir1015/zms-lyrics/releases/latest)（已簽章與公證） |
+| Windows 11 | [ZMSLyrics-Setup-1.0.3.exe](https://github.com/achir1015/zms-lyrics/releases/latest)（安裝後桌面有捷徑，程式內可檢查更新） |
+| macOS（Intel／Apple 晶片） | [ZMSLyrics-1.0.3-mac.dmg](https://github.com/achir1015/zms-lyrics/releases/latest)（已簽章與公證） |
 | 線上版（瀏覽器） | https://achir1015.github.io/zms-lyrics/ （資料只存在自己的瀏覽器；語音辨識用瀏覽器內的 Whisper；KTV 影片用即時錄製） |
 | iPhone／iPad | 線上安裝頁 https://achir1015.github.io/zms-lyrics/ios/ （限登記過的裝置；iPad 直放、橫放都可以用） |
-| Android | [ZMSLyrics-1.0.2-android.apk](https://github.com/achir1015/zms-lyrics/releases/latest) |
+| Android | [ZMSLyrics-1.0.3-android.apk](https://github.com/achir1015/zms-lyrics/releases/latest) |
 
 各平台差異：電腦版有 MariaDB 使用者權限、系統字型、FFmpeg 高畫質輸出與 MCP；線上版與手機版是單人使用、資料存在裝置裡，內建 Noto Sans TC 五種粗細，也可以匯入自己的字型檔。
 
@@ -35,6 +37,7 @@
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.0.3 | 2026-11-29 | 新增「AI 分離人聲」（純人聲音軌，同 UVR5 Kim_Vocal_2）與「句尾對齊人聲」：每句卡拉OK動畫在人聲停的時候完成，不再跟著音樂跑；波形工具列加「人聲」切換、頻譜亮度、D／W 聽句尾前後 0.5 秒；各平台開啟跨來源隔離（多執行緒）。 |
 | 1.0.2 | 2026-11-29 | 手機、平板（Android、iPhone、iPad）的「打拍子對時」改成點畫面上的小白球，不必用空白鍵；另有「↶ 上一句」按鈕，並顯示已點幾句（Android 點一下會輕震動）。電腦一樣可以按空白鍵。 |
 | 1.0.1 | 2026-11-28 | 六個平台都完成實機測試後的修正：iPad 標題列不再被狀態列蓋住、直放時選單排成一行；Android 匯入影片後預覽區不再出現灰色大播放圖示；歌曲清單的「句數」只算歌詞（不算特效產生的行）；語音辨識模型說明文字整理。 |
 | 1.0.0 | 2026-11-28 | 第一版：Windows、macOS、線上版、iPhone／iPad、Android 六個平台。 |
@@ -61,5 +64,6 @@ bash ios/build-ipa.sh                         # iPhone／iPad .ipa（在 Mac 的
 ## 授權與致謝
 
 - 卡拉OK模板執行器、karaskel：Aegisub（BSD 授權，見 `web/lib/aegisub-lua/Aegisub-license.txt`）
+- 人聲分離模型：Kim_Vocal_2（Ultimate Vocal Remover 社群的 MDX-Net 模型，從 Hugging Face `diarizeapp/uvr-kim-vocal-2` 下載，Apache-2.0）、onnxruntime-web（MIT）
 - libass／JASSUB（ISC、MIT 等，見 `web/lib/jassub/`）、fengari（MIT）、faster-whisper（MIT）、OpenCC（Apache 2.0）、FFmpeg（GPL）、MariaDB（GPL）、Noto Sans TC（OFL）
 - Aegisub 功能清單由官方安裝檔逆向擷取整理：`docs/reverse/Aegisub內定功能清單.md`
