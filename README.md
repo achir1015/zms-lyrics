@@ -1,8 +1,16 @@
 # 資料助秘歌詞字幕編輯
+<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/f9d542e8-ff1d-464b-9918-f3e1740ca402" />
+<img width="1918" height="1079" alt="image" src="https://github.com/user-attachments/assets/87afe332-5e47-4260-b75b-e1e3e9e16193" />
+<img width="1918" height="1079" alt="image" src="https://github.com/user-attachments/assets/98bb23d0-57cf-4a95-b471-ba8a187e81c1" />
+
+
+
+
+https://github.com/user-attachments/assets/ec5e23c9-5a79-403f-8373-6d051679669c
 
 把歌曲（MP3／MP4）做成卡拉OK歌詞字幕：**語音轉字幕 → 依波形細調 → 點一下套用卡拉OK特效 → 輸出 ASS／SRT／LRC 或 KTV 影片**。
 功能參考 [Aegisub](https://aegisub.org/) 3.5.1，全部繁體中文，複雜的「自動化／卡拉OK模板」改成**用函數名稱啟動**，不用寫語法。
-
+說明
 開發：吳玉柱 先生 與 Claude AI Opus 5.5
 
 ## 特色
