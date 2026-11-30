@@ -256,6 +256,18 @@
     try { p = await LY.get('project', { id }); } catch (e) { return LY.err(e); }
     let doc = p.data && p.data.events ? p.data : A.newDoc({ title: p.name });
     doc = Object.assign(A.newDoc(), doc);
+    // 其他程式（例如 Suno歌詞產生器）免登入匯入時，字幕先存成「待讀入」：第一次打開才用這裡的字幕引擎讀進來並存檔
+    const pending = p.data && !p.data.events && (p.data.pendingAss || p.data.pendingLyrics);
+    if (pending && p.data.pendingAss) {
+      const d = A.parse(p.data.pendingAss);
+      doc.events = d.events; doc.styles = d.styles;
+      Object.assign(doc.info, { PlayResX: d.info.PlayResX || doc.info.PlayResX, PlayResY: d.info.PlayResY || doc.info.PlayResY });
+    } else if (pending) {
+      const lines = String(p.data.pendingLyrics).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+      const total = (p.duration || 0) * 1000 || lines.length * 4000, per = total / Math.max(1, lines.length);
+      const style = (doc.styles[0] && doc.styles[0].Name) || 'Default';
+      doc.events = lines.map((t, i) => { const e = A.newEvent({ start: Math.round(i * per), end: Math.round((i + 0.92) * per), style, text: t }); LY.Kara.autoSplit(e, 'char'); return e; });
+    }
     doc.events.forEach((e) => { if (!e.id) e.id = A.newId(); });
     S.proj = p; S.doc = doc; S.undo = []; S.redo = []; S.dirty = false; S.sel = new Set();
     const first = doc.events.find((e) => !e.comment && e.effect !== 'fx') || doc.events[0];
@@ -268,6 +280,10 @@
     setSaveState(p.editable ? '' : '（唯讀：別人分享的歌曲）');
     LY.emit('open', p);
     LY.emit('doc', 'open');
+    if (pending && p.editable) {
+      await LY.api('project_save', { id: p.id, data: doc }).catch(LY.err);
+      LY.toast(p.data.pendingAss ? '已讀入送來的卡拉OK字幕（' + doc.events.length + ' 句）' : '已放入送來的歌詞（時間先平均分配，可用「語音轉字幕」對時）', 'ok');
+    }
   };
   $('#btn-back').addEventListener('click', () => LY.gotoHome());
   $('#song-name').addEventListener('change', async (e) => { if (!S.proj) return; S.proj.name = e.target.value.trim() || '未命名歌曲'; await LY.api('project_save', { id: S.proj.id, name: S.proj.name }).catch(LY.err); });

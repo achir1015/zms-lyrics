@@ -185,6 +185,40 @@ class Library(Base):
         finally:
             shutil.rmtree(d, ignore_errors=True)
 
+    # ================================================================ 免登入匯入（給「資料助秘Suno歌詞產生器」等本機程式透過 MCP 用）
+    def act_as(self, uid=""):
+        """不輸入密碼、以某個帳號的身分執行（只給本機 MCP 權杖呼叫）：
+        預設＝這台電腦最近登入的帳號；找不到就用最近登入過的系統管理員。"""
+        u = None
+        if uid:
+            u = self.db.row("SELECT * FROM sys_user WHERE uid=%s AND active=1", (uid,))
+        if not u:
+            u = self.db.row("SELECT * FROM sys_user WHERE active=1 AND is_admin=1 ORDER BY last_login IS NULL, last_login DESC LIMIT 1")
+        if not u:
+            raise BizError("歌詞字幕編輯還沒有建立帳號：請先打開程式，建立系統管理員後再送歌曲過來")
+        self.user = u
+        self.perms = {r["func"]: r["lvl"] for r in self.db.rows("SELECT func, lvl FROM sys_user_perm WHERE uid=%s", (u["uid"],))}
+        return u
+
+    def import_song(self, path, name="", artist="", ass="", lyrics="", source=""):
+        """把歌曲檔（MP3／MP4…）建立成歌曲專案；字幕先存成「待讀入」，使用者打開這首歌時由畫面的字幕引擎讀進來。"""
+        self.need("SONG", 2)
+        if not path or not os.path.isfile(path):
+            raise BizError("找不到歌曲檔：%s" % path)
+        m = self.import_file(path)
+        if m["kind"] not in ("audio", "video"):
+            raise BizError("不是聲音或影片檔")
+        audio = self.audio_of(m["id"]) if m["kind"] == "video" else m
+        data = {"pendingAss": ass} if ass else ({"pendingLyrics": lyrics} if lyrics else {})
+        title = (name or os.path.splitext(os.path.basename(path))[0]).strip()
+        pid = self.project_save(None, name=title, data=data, artist=artist or "", media_id=m["id"], audio=audio["id"],
+                                duration=m.get("dur") or audio.get("dur") or 0)
+        n = sum(1 for l in (ass or "").splitlines() if l.startswith("Dialogue:")) if ass else             len([x for x in (lyrics or "").splitlines() if x.strip()])
+        self.db.exec("UPDATE ly_project SET `lines`=%s WHERE id=%s", (n, pid))
+        self.log("mcp_import", pid, "%s（%s，%d 句）" % (title, source or "MCP", n))
+        return dict(id=pid, name=title, owner=self.uid, owner_name=self.user["name"], lines=n,
+                    subtitle="karaoke" if ass else ("lyrics" if lyrics else "none"))
+
     # ================================================================ 歌曲專案
     def _visible(self, alias=""):
         p = alias + "." if alias else ""

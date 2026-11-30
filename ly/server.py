@@ -518,6 +518,27 @@ def mcp_call(tool, args):
     if tool == "render_status":
         j = media.JOBS.get(args.get("job") or "")
         return {k: v for k, v in (j or {"state": "none"}).items() if k != "cancel"}
+    if tool == "import_song":
+        # 不需要畫面、也不需要有人登入：資料庫開好就能匯入（歸到這台電腦最近登入的帳號）
+        t = time.time()
+        while not STATE["ready"] and time.time() - t < 90:
+            if STATE["error"]:
+                raise BizError(STATE["error"])
+            time.sleep(0.5)
+        _need_ready()
+        a = Library(STATE["db"])
+        a.act_as((STATE["st"].last_user if STATE["st"] else "") or "")
+        res = a.import_song(args.get("path") or "", args.get("name") or "", args.get("artist") or "", args.get("ass") or "",
+                            args.get("lyrics") or "", args.get("source") or "")
+        cur = SESSIONS.get(MCP.get("last_sid") or "")
+        res["opened"] = False
+        if args.get("open", True) and cur and cur.user and cur.uid == a.uid and time.time() - MCP["polled"] < 3:
+            try:
+                _mcp_ui("open_song", {"id": res["id"]}, timeout=30)
+                res["opened"] = True
+            except Exception:
+                pass
+        return res
     if tool == "transcribe_status":
         j = asr.JOBS.get(args.get("job") or "")
         return {k: v for k, v in (j or {"state": "none"}).items() if k not in ("cancel", "lines")}
