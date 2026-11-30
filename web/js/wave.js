@@ -109,6 +109,7 @@
   function draw() {
     const { w, h: hh } = css();
     if (!w || !hh) return;
+    updateScroll(w);
     const dpr = window.devicePixelRatio || 1, z = LY.Z();
     const pw = Math.round(w * dpr * z), ph = Math.round(hh * dpr * z);
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; specCache = null; }
@@ -253,6 +254,72 @@
     ]);
   }
 
+  // ------------------------------------------------------------ 捲軸（波形下方）：拖曳滑塊左右移動、點空白處跳一頁
+  const total = () => Math.max(audio ? audio.dur : 0, (S.proj && S.proj.duration ? S.proj.duration * 1000 : 0), 1000);
+  function setStart(v) {
+    const { w } = css();
+    view.start = Math.max(0, Math.min(v, total() - w * view.msPerPx * 0.5));     // 最後可以多看半個畫面的空白
+    specCache = null;
+    draw();
+  }
+  W.setStart = setStart;
+  const sbar = h('div', { class: 'wscroll', title: '拖曳這條捲軸左右移動波形（也可以用滑鼠滾輪，或在波形空白處按住拖曳）' });
+  const thumb = h('div', { class: 'wthumb' });
+  sbar.append(thumb);
+  cv.after(sbar);
+  function updateScroll(w) {
+    const T = total(), vis = w * view.msPerPx;
+    const tw = Math.max(0.03, Math.min(1, vis / T));
+    thumb.style.width = (tw * 100).toFixed(3) + '%';
+    thumb.style.left = (Math.min(1 - tw, view.start / T) * 100).toFixed(3) + '%';
+    sbar.classList.toggle('full', tw >= 1);
+  }
+  thumb.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    thumb.setPointerCapture(e.pointerId);
+    const x0 = e.clientX, s0 = view.start, bw = sbar.getBoundingClientRect().width || 1;
+    thumb.classList.add('on');
+    const move = (ev) => setStart(s0 + (ev.clientX - x0) / bw * total());
+    const up = () => { thumb.removeEventListener('pointermove', move); thumb.removeEventListener('pointerup', up); thumb.removeEventListener('pointercancel', up); thumb.classList.remove('on'); };
+    thumb.addEventListener('pointermove', move); thumb.addEventListener('pointerup', up); thumb.addEventListener('pointercancel', up);
+  });
+  sbar.addEventListener('pointerdown', (e) => {
+    if (e.target !== sbar) return;
+    const r = sbar.getBoundingClientRect(), { w } = css();
+    const t = (e.clientX - r.left) / (r.width || 1) * total();
+    setStart(t - w * view.msPerPx / 2);                                          // 點哪裡就把那裡移到畫面中間
+  });
+
+  // 在波形空白處按住拖曳＝左右平移（像拖地圖）；只點一下（沒有移動）＝跳到那個時間、選那一句
+  function startPan(e, onClick) {
+    const x0 = LY.cx(e), s0 = view.start;
+    let moved = false;
+    const move = (ev) => {
+      const dx = LY.cx(ev) - x0;
+      if (!moved && Math.abs(dx) < 4) return;
+      moved = true;
+      cv.style.cursor = 'grabbing';
+      setStart(s0 - dx * view.msPerPx);
+    };
+    const up = () => {
+      document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up);
+      cv.style.cursor = '';
+      if (!moved) onClick();
+    };
+    document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+  }
+  // 觸控：一根手指左右滑＝平移
+  let touch = null;
+  cv.addEventListener('touchstart', (e) => { if (e.touches.length === 1) touch = { x: e.touches[0].clientX, s: view.start, moved: false }; }, { passive: true });
+  cv.addEventListener('touchmove', (e) => {
+    if (!touch || e.touches.length !== 1) return;
+    const dx = (e.touches[0].clientX - touch.x) / LY.Z();
+    if (!touch.moved && Math.abs(dx) < 6) return;
+    touch.moved = true; e.preventDefault();
+    setStart(touch.s - dx * view.msPerPx);
+  }, { passive: false });
+  cv.addEventListener('touchend', () => { touch = null; });
+
   // ------------------------------------------------------------ 滑鼠
   function localX(e) { return LY.cx(e) - LY.rect(cv).left; }
   function startDrag(kind, e, idx) {
@@ -306,11 +373,15 @@
       let tt = cur.start;
       for (let i = 0; i < sy.length; i++) { if (i > 0 && Math.abs(x - t2x(tt)) < 5) return startDrag('syl', e, i); tt += sy[i].dur; }
     }
-    // 點到別的句子＝選那一句；點空白＝跳到那個時間
-    const hit = LY.lyricLines().find((l) => t >= l.start && t <= l.end && (!cur || l.id !== cur.id));
-    if (hit && e.detail === 1 && e.offsetY > 14 && !(cur && t >= cur.start && t <= cur.end)) LY.select(hit.id);
-    LY.Preview.seek(t);
-    if (e.detail === 2) LY.Preview.play(t);
+    // 點到別的句子＝選那一句；點空白＝跳到那個時間；按住拖曳＝左右平移
+    if (e.button !== 0) return;
+    if (e.detail === 2) { LY.Preview.seek(t); LY.Preview.play(t); return; }
+    const offY = e.offsetY;
+    startPan(e, () => {
+      const hit = LY.lyricLines().find((l) => t >= l.start && t <= l.end && (!cur || l.id !== cur.id));
+      if (hit && offY > 14 && !(cur && t >= cur.start && t <= cur.end)) LY.select(hit.id);
+      LY.Preview.seek(t);
+    });
   });
   cv.addEventListener('mousemove', (e) => {
     hoverX = localX(e);
@@ -327,7 +398,7 @@
   cv.addEventListener('wheel', (e) => {
     e.preventDefault();
     if (e.ctrlKey) zoom(e.deltaY > 0 ? 1.25 : 0.8, localX(e));
-    else { view.start = Math.max(0, view.start + (e.deltaY + e.deltaX) * view.msPerPx * 0.8); specCache = null; draw(); }
+    else setStart(view.start + (e.deltaY + e.deltaX) * view.msPerPx * 0.8);
   }, { passive: false });
 
   // 設定開始／結束＝播放位置（快捷鍵 [ ]）

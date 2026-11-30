@@ -95,6 +95,11 @@
 .wave-tools .hint { padding: 2px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wave { flex: 1 1 0; height: 0; width: 100%; display: block; cursor: crosshair; min-height: 0; }
 .kbar { flex: none; }
+.wscroll { flex: none; height: 14px; position: relative; background: #121923; border-top: 1px solid #1d2733; cursor: pointer; touch-action: none; }
+.wscroll .wthumb { position: absolute; top: 2px; bottom: 2px; min-width: 24px; border-radius: 6px; background: #3a5068; cursor: grab; }
+.wscroll .wthumb:hover, .wscroll .wthumb.on { background: #5b7fa3; }
+.wscroll .wthumb.on { cursor: grabbing; }
+.wscroll.full .wthumb { background: #2a3746; }
 .kbar { height: 34px; position: relative; background: #151c26; border-top: 1px solid var(--line); overflow: hidden; }
 .kseg { position: absolute; top: 3px; bottom: 3px; background: rgba(255,79,154,.18); border: 1px solid rgba(255,79,154,.55); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; overflow: hidden; white-space: nowrap; cursor: pointer; }
 .kseg:hover { background: rgba(255,79,154,.32); }
