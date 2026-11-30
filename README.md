@@ -15,6 +15,10 @@ https://github.com/user-attachments/assets/6d7e7368-8ce9-47c3-a19c-8eb4dd238acd
 
 
 
+https://github.com/user-attachments/assets/2cfa0cf0-7b31-40fe-9dcc-224c45345975
+
+
+
 把歌曲（MP3／MP4）做成卡拉OK歌詞字幕：**語音轉字幕 → 依波形細調 → 點一下套用卡拉OK特效 → 輸出 ASS／SRT／LRC 或 KTV 影片**。
 功能參考 [Aegisub](https://aegisub.org/) 3.5.1，全部繁體中文，複雜的「自動化／卡拉OK模板」改成**用函數名稱啟動**，不用寫語法。
 說明
