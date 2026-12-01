@@ -72,6 +72,8 @@ public class MainActivity extends Activity {
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
                 Uri u = req.getUrl();
                 if (!ORIGIN.equals(u.getScheme() + "://" + u.getHost())) return null;
+                String p = u.getPath() == null ? "" : u.getPath();
+                if (p.equals("/__inbox") || p.startsWith("/__inbox/") || p.equals("/__inbox_done")) return Inbox.serve(MainActivity.this, u);
                 return serve(u.getPath(), req.getRequestHeaders());
             }
 
@@ -139,6 +141,19 @@ public class MainActivity extends Activity {
         });
 
         web.loadUrl(ORIGIN + "/index.html");
+        if ((getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) Inbox.receive(this, getIntent());
+        setIntent(new Intent());
+    }
+
+    // Suno歌詞產生器「送到歌詞字幕編輯」：程式已經開著時從這裡進來（singleTask）
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        Inbox.receive(this, i);
+    }
+
+    void alert(final String msg) {
+        runOnUiThread(() -> new AlertDialog.Builder(this).setMessage(msg).setPositiveButton("確定", null).show());
     }
 
     @Override

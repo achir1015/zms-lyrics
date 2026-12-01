@@ -560,12 +560,13 @@
     ctx.drawImage(el, (W - w * k) / 2, (H - hh * k) / 2, w * k, hh * k);
   }
 
-  // ------------------------------------------------------------ 其他 App 送來的歌（iPhone／iPad）
-  // Suno歌詞產生器按「送到歌詞字幕編輯」→ zmslyrics://import → App 原生程式把歌曲與卡拉OK字幕收進 inbox（Inbox.swift）
+  // ------------------------------------------------------------ 其他 App 送來的歌（iPhone／iPad、Android）
+  // Suno歌詞產生器按「送到歌詞字幕編輯」→ iPhone／iPad：zmslyrics://import（Inbox.swift）；Android：IMPORT_SONG Intent（Inbox.java）
+  // → App 原生程式把歌曲與卡拉OK字幕收進 inbox，網頁用 /__inbox 讀取
   // → 這裡匯入成新歌曲（字幕先存成 pendingAss，打開時由 openSong 讀進來，和電腦版 MCP import_song 相同）
   let inboxBusy = false;
   async function importInbox() {
-    if (!window.ZMSIOS || inboxBusy) return;
+    if (APP === 'web' || inboxBusy) return;
     inboxBusy = true;
     let last = null, n = 0;
     try {
@@ -599,7 +600,7 @@
     if (n > 1) LY.toast('已收到 ' + n + ' 首送來的歌曲（在首頁的歌曲清單）', 'ok');
   }
   window.__zmsInbox = importInbox;
-  if (APP === 'ios') LY.on('login', () => setTimeout(importInbox, 600));      // App 被「送歌」叫起來時，網頁開好後自己檢查一次
+  if (APP !== 'web') LY.on('login', () => setTimeout(importInbox, 600));      // App 被「送歌」叫起來時，網頁開好後自己檢查一次
 
   // ------------------------------------------------------------ 給其他程式用
   LY.LOCAL = {

@@ -44,11 +44,11 @@ https://github.com/user-attachments/assets/2cfa0cf0-7b31-40fe-9dcc-224c45345975
 
 | 平台 | 下載／使用 |
 |---|---|
-| Windows 11 | [ZMSLyrics-Setup-1.0.6.exe](https://github.com/achir1015/zms-lyrics/releases/latest)（安裝後桌面有捷徑，程式內可檢查更新） |
-| macOS（Intel／Apple 晶片） | [ZMSLyrics-1.0.6-mac.dmg](https://github.com/achir1015/zms-lyrics/releases/latest)（已簽章與公證） |
+| Windows 11 | [ZMSLyrics-Setup-1.0.7.exe](https://github.com/achir1015/zms-lyrics/releases/latest)（安裝後桌面有捷徑，程式內可檢查更新） |
+| macOS（Intel／Apple 晶片） | [ZMSLyrics-1.0.7-mac.dmg](https://github.com/achir1015/zms-lyrics/releases/latest)（已簽章與公證） |
 | 線上版（瀏覽器） | https://achir1015.github.io/zms-lyrics/ （資料只存在自己的瀏覽器；語音辨識用瀏覽器內的 Whisper；KTV 影片用即時錄製） |
 | iPhone／iPad | 線上安裝頁 https://achir1015.github.io/zms-lyrics/ios/ （限登記過的裝置；iPad 直放、橫放都可以用） |
-| Android | [ZMSLyrics-1.0.6-android.apk](https://github.com/achir1015/zms-lyrics/releases/latest) |
+| Android | [ZMSLyrics-1.0.7-android.apk](https://github.com/achir1015/zms-lyrics/releases/latest) |
 
 各平台差異：電腦版有 MariaDB 使用者權限、系統字型、FFmpeg 高畫質輸出與 MCP；線上版與手機版是單人使用、資料存在裝置裡，內建 Noto Sans TC 五種粗細，也可以匯入自己的字型檔。
 
@@ -56,6 +56,7 @@ https://github.com/user-attachments/assets/2cfa0cf0-7b31-40fe-9dcc-224c45345975
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.0.7 | 2026-12-01 | **Android 也能直接收歌**：在「資料助秘Suno歌詞產生器」1.2.4 Android 版按「送到歌詞字幕編輯」，會自動打開這個 App 並建成新歌曲（MP3＋卡拉OK字幕）。 |
 | 1.0.6 | 2026-12-01 | **iPhone／iPad 可直接收歌**：在「資料助秘Suno歌詞產生器」1.2.3 的歌曲卡按「送到歌詞字幕編輯」，會自動打開這個 App，把 MP3＋卡拉OK字幕建成新歌曲並打開（和電腦版送歌相同，不必手動分享檔案）。 |
 | 1.0.5 | 2026-11-30 | （和 1.0.4 一起發佈）新增 MCP 工具 import_song：**不用登入、不用打開畫面**就能把 MP3／MP4＋卡拉OK字幕建成歌曲（歸到最近登入的帳號，打開時字幕自動讀入；已登入會直接打開）——「資料助秘Suno歌詞產生器」1.2.2 起送歌過來不必先登入。 |
 | 1.0.4 | 2026-11-30 | 波形下方加捲軸（拖曳滑塊或點捲軸任一處跳過去）；波形空白處按住拖曳＝左右平移（只點一下仍是跳到該時間）；手機、平板一根手指左右滑；滾輪不會再捲過歌曲結尾。配合「資料助秘Suno歌詞產生器」送來的之一、之二卡拉OK字幕。 |
