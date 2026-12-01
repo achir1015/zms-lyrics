@@ -30,6 +30,7 @@ https://github.com/user-attachments/assets/2cfa0cf0-7b31-40fe-9dcc-224c45345975
 - **依波形細調（AI）**：分析人聲頻帶的起音點，把每個字的開始對準歌聲，句尾對到聲音結束。
 - **AI 分離人聲（純人聲音軌）**：伴奏太大聲時，用 UVR5 的 MDX-Net「Kim_Vocal_2」模型把歌聲分離出來（onnxruntime-web，只用處理器、不用顯示卡；第一次下載約 67 MB），波形／頻譜可切換「原音／純人聲」。
 - **句尾對齊人聲**：每一句的卡拉OK動畫在歌手唱完的那一刻完成，不會跟著後面的音樂繼續跑（有純人聲音軌最準；沒有時限制最後一個字的長度）；語音轉字幕、打拍子、依波形細調後自動套用。按 **D／W** 聽句尾前／後 0.5 秒確認（同 Aegisub）。
+- **段落風景照片（內建圖庫）**：內建 60 張台灣著名風景區照片（Wikimedia Commons 自由授權，見 [docs/圖庫照片來源與授權.md](docs/圖庫照片來源與授權.md)），依歌曲段落自動配一張當背景（同一首歌不重複），照片會慢慢推近或平移，段落之間有 16 種轉場（淡入淡出、擦除、推移、圓形展開、時鐘掃過…）；可換一張、從圖庫自己挑、指定轉場。預覽和輸出 KTV 影片（電腦版、線上版、手機版）都一樣。
 - **跟著音樂打拍子對時**（手機、平板點畫面上的小白球，電腦按空白鍵）、貼上歌詞平均分配、波形上拖曳句子邊界與音節分隔線（Aegisub 卡拉OK模式）。
 - **樣式**：字型、大小、粗細（細／一般／中等／粗／特粗）、斜體、顏色、外框、陰影，擺放位置九宮格（上中下 × 左中右）＋離邊緣距離。
 - **30 種卡拉OK特效函數**：經典填色、KTV掃光、彈跳、霓虹燈、發光、彩虹、波浪、震動、打字機、依序飛入、唱完散開、愛心飄飄、雪花、下雨…。點一下套用並播放；或在「ƒ 函數指令」打 `彈跳(高度=30, 唱過顏色=粉紅)`。
@@ -44,11 +45,11 @@ https://github.com/user-attachments/assets/2cfa0cf0-7b31-40fe-9dcc-224c45345975
 
 | 平台 | 下載／使用 |
 |---|---|
-| Windows 11 | [ZMSLyrics-Setup-1.0.8.exe](https://github.com/achir1015/zms-lyrics/releases/latest)（安裝後桌面有捷徑，程式內可檢查更新） |
-| macOS（Intel／Apple 晶片） | [ZMSLyrics-1.0.8-mac.dmg](https://github.com/achir1015/zms-lyrics/releases/latest)（已簽章與公證） |
+| Windows 11 | [ZMSLyrics-Setup-1.0.9.exe](https://github.com/achir1015/zms-lyrics/releases/latest)（安裝後桌面有捷徑，程式內可檢查更新） |
+| macOS（Intel／Apple 晶片） | [ZMSLyrics-1.0.9-mac.dmg](https://github.com/achir1015/zms-lyrics/releases/latest)（已簽章與公證） |
 | 線上版（瀏覽器） | https://achir1015.github.io/zms-lyrics/ （資料只存在自己的瀏覽器；語音辨識用瀏覽器內的 Whisper；KTV 影片用即時錄製） |
 | iPhone／iPad | 線上安裝頁 https://achir1015.github.io/zms-lyrics/ios/ （限登記過的裝置；iPad 直放、橫放都可以用） |
-| Android | [ZMSLyrics-1.0.8-android.apk](https://github.com/achir1015/zms-lyrics/releases/latest) |
+| Android | [ZMSLyrics-1.0.9-android.apk](https://github.com/achir1015/zms-lyrics/releases/latest) |
 
 各平台差異：電腦版有 MariaDB 使用者權限、系統字型、FFmpeg 高畫質輸出與 MCP；線上版與手機版是單人使用、資料存在裝置裡，內建 Noto Sans TC 五種粗細，也可以匯入自己的字型檔。
 
@@ -56,6 +57,7 @@ https://github.com/user-attachments/assets/2cfa0cf0-7b31-40fe-9dcc-224c45345975
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.0.9 | 2026-12-01 | **段落風景照片**：內建台灣著名風景區 60 張圖庫，依歌曲段落自動換一張當背景（不重複），Ken Burns 動態＋段落轉場，字幕下方自動調暗比較清楚；「預覽」選單 →「段落風景照片」可換照片、選轉場；輸出 KTV 影片也帶照片（電腦版逐格繪製交給 FFmpeg，和預覽一致）。 |
 | 1.0.8 | 2026-12-01 | **修正 Intel 晶片 Mac 打開歌曲一秒後畫面變白**：macOS 的 WebKit 跑字幕繪圖（libass）的 WebAssembly 會當掉，Intel Mac 電腦版自動改用 JASSUB 官方純 JavaScript 版繪製預覽（畫面相同）；Apple 晶片 Mac 與其他平台不變。 |
 | 1.0.7 | 2026-12-01 | **Android 也能直接收歌**：在「資料助秘Suno歌詞產生器」1.2.4 Android 版按「送到歌詞字幕編輯」，會自動打開這個 App 並建成新歌曲（MP3＋卡拉OK字幕）。 |
 | 1.0.6 | 2026-12-01 | **iPhone／iPad 可直接收歌**：在「資料助秘Suno歌詞產生器」1.2.3 的歌曲卡按「送到歌詞字幕編輯」，會自動打開這個 App，把 MP3＋卡拉OK字幕建成新歌曲並打開（和電腦版送歌相同，不必手動分享檔案）。 |
@@ -88,6 +90,7 @@ bash ios/build-ipa.sh                         # iPhone／iPad .ipa（在 Mac 的
 ## 授權與致謝
 
 - 卡拉OK模板執行器、karaskel：Aegisub（BSD 授權，見 `web/lib/aegisub-lua/Aegisub-license.txt`）
+- 內建圖庫照片：Wikimedia Commons 各作者（CC BY／CC BY-SA／CC0／公眾領域），逐張列在 `docs/圖庫照片來源與授權.md` 與程式內「照片來源與授權」
 - 人聲分離模型：Kim_Vocal_2（Ultimate Vocal Remover 社群的 MDX-Net 模型，從 Hugging Face `diarizeapp/uvr-kim-vocal-2` 下載，Apache-2.0）、onnxruntime-web（MIT）
 - libass／JASSUB（ISC、MIT 等，見 `web/lib/jassub/`）、fengari（MIT）、faster-whisper（MIT）、OpenCC（Apache 2.0）、FFmpeg（GPL）、MariaDB（GPL）、Noto Sans TC（OFL）
 - Aegisub 功能清單由官方安裝檔逆向擷取整理：`docs/reverse/Aegisub內定功能清單.md`

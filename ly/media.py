@@ -1,4 +1,5 @@
 """FFmpeg 相關：找程式、讀長度、轉檔、解出語音辨識用的聲音、合成 KTV 影片（燒入 ASS 特效字幕）、系統字型清單。"""
+import math
 import os
 import re
 import shutil
@@ -196,8 +197,9 @@ def _esc_filter_path(p):
 
 
 def render_start(ass_text, out_path, audio=None, video=None, image=None, color="#101820", size=(1920, 1080),
-                 fps=30, duration=0, quality="high", fonts=(), on_done=None):
-    """開始合成 KTV 影片：背景（原影片／圖片／純色）＋聲音＋燒入 ASS。回傳工作代號。"""
+                 fps=30, duration=0, quality="high", fonts=(), on_done=None, slides=None):
+    """開始合成 KTV 影片：背景（原影片／圖片／純色／段落風景照片）＋聲音＋燒入 ASS。回傳工作代號。
+    slides＝{slides:[{a, photo(檔案路徑), trans, motion}], td, end}：依時間逐格畫照片（ly/slides.py）從 stdin 送進 FFmpeg。"""
     jid = uuid.uuid4().hex[:12]
     job = JOBS[jid] = {"id": jid, "state": "run", "pct": 0.0, "msg": "準備中…", "out": out_path, "cancel": False,
                        "error": ""}
@@ -215,8 +217,14 @@ def render_start(ass_text, out_path, audio=None, video=None, image=None, color="
             dirs = [d for d in (fdir, fonts_dir()) if d]
             env = dict(os.environ, FONTCONFIG_FILE=_fonts_conf(work, dirs))
             w, h = size
-            args = [ffmpeg_exe(), "-y", "-hide_banner", "-nostdin"]
-            if video:
+            args = [ffmpeg_exe(), "-y", "-hide_banner"]
+            show = None
+            if slides and slides.get("slides"):
+                from .slides import Slideshow
+                show = Slideshow(slides["slides"], slides.get("td"), slides.get("end"), (w, h))
+                args += ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (w, h), "-r", str(fps), "-i", "-"]
+                vf = "null"
+            elif video:
                 args += ["-i", video]
                 vf = "scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2:black,fps=%d" % (w, h, w, h, fps)
             elif image:
@@ -225,11 +233,18 @@ def render_start(ass_text, out_path, audio=None, video=None, image=None, color="
             else:
                 args += ["-f", "lavfi", "-i", "color=c=%s:s=%dx%d:r=%d" % (color.replace("#", "0x"), w, h, fps)]
                 vf = "null"
+            if not show:
+                args.insert(3, "-nostdin")
             if audio and audio != video:
                 args += ["-i", audio]
             vf += ",ass='%s':fontsdir='%s',format=yuv420p" % (_esc_filter_path(sub), _esc_filter_path(fdir))
             crf = {"high": "18", "mid": "22", "small": "27"}.get(quality, "20")
-            args += ["-filter_complex", "[0:v]" + vf + "[v]", "-map", "[v]"]
+            if show:                                        # 照片上疊一層暗化遮罩（字幕比較清楚）
+                dim_idx = 2 if audio and audio != video else 1
+                args += ["-loop", "1", "-i", show.dim_png(os.path.join(work, "dim.png"))]
+                args += ["-filter_complex", "[0:v][%d:v]overlay=0:0:shortest=1,%s[v]" % (dim_idx, vf), "-map", "[v]"]
+            else:
+                args += ["-filter_complex", "[0:v]" + vf + "[v]", "-map", "[v]"]
             if audio:
                 args += ["-map", ("0:a?" if audio == video else "1:a?")]
             args += ["-c:v", "libx264", "-preset", "medium", "-crf", crf, "-c:a", "aac", "-b:a", "192k"]
@@ -237,8 +252,31 @@ def render_start(ass_text, out_path, audio=None, video=None, image=None, color="
                 args += ["-t", "%.3f" % duration]
             args += ["-shortest" if audio else "-y", "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", out_path]
             job["msg"] = "合成影片中…"
-            p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=NO_WINDOW, env=env)
+            p = subprocess.Popen(args, stdin=subprocess.PIPE if show else None, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                 creationflags=NO_WINDOW, env=env)
             err_tail = []
+            if show:
+                total_s = duration or show.end / 1000.0
+
+                def feed():
+                    # 同時畫 4 格（PIL 縮放時會放開 GIL），依序寫進 FFmpeg
+                    from concurrent.futures import ThreadPoolExecutor
+                    n = int(math.ceil(total_s * fps))
+                    try:
+                        with ThreadPoolExecutor(max_workers=max(2, min(6, (os.cpu_count() or 4) - 2))) as ex:
+                            for k0 in range(0, n, 12):
+                                if job["cancel"]:
+                                    break
+                                for fr in ex.map(lambda k: show.frame(k * 1000.0 / fps), range(k0, min(n, k0 + 12))):
+                                    p.stdin.write(fr)
+                    except (BrokenPipeError, OSError, ValueError):
+                        pass
+                    finally:
+                        try:
+                            p.stdin.close()
+                        except OSError:
+                            pass
+                threading.Thread(target=feed, daemon=True).start()
 
             def read_err():
                 for line in p.stderr:

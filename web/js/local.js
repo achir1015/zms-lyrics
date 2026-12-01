@@ -451,10 +451,10 @@
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return LY.toast('這個瀏覽器不能錄製影片，請改用 Chrome／Edge／Safari，或使用電腦版', 'err');
     const isVideo = S.proj.media_info && S.proj.media_info.kind === 'video';
     const pv = S.doc.preview || {};
-    let bgMode = pv.bg === 'image' && pv.image ? 'image' : pv.bg === 'color' || !isVideo ? 'color' : 'video';
+    let bgMode = pv.bg === 'slides' ? 'slides' : pv.bg === 'image' && pv.image ? 'image' : pv.bg === 'color' || !isVideo ? 'color' : 'video';
     const rx = +S.doc.info.PlayResX, ry = +S.doc.info.PlayResY;
     const size = LY.selectEl(['1280x720', '1280×720 HD（建議）'], ['1920x1080', '1920×1080 Full HD'], ['720x1280', '720×1280（直式短影音）'], ['1080x1920', '1080×1920（直式，較吃效能）'], S.pref.vsizeWeb || (rx < ry ? '720x1280' : '1280x720'), () => 0);
-    const bgSel = LY.selectEl(...(isVideo ? [['video', '原本的影片']] : []), ['color', '純色'], ['image', '圖片（預覽背景設定的圖）'], bgMode, (v) => (bgMode = v));
+    const bgSel = LY.selectEl(...(isVideo ? [['video', '原本的影片']] : []), ['color', '純色'], ['image', '圖片（預覽背景設定的圖）'], ['slides', '🏞 台灣風景照片（依段落自動換）'], bgMode, (v) => (bgMode = v));
     const col = h('input', { type: 'color', value: pv.color || '#101820' });
     const name = h('input', { class: 'inp', value: S.proj.name + '（KTV）' });
     const fmt = recMime();
@@ -484,6 +484,13 @@
     await new Promise((res, rej) => { media.onloadeddata = res; media.onerror = () => rej(new Error('讀不到歌曲檔')); media.load(); });
     let img = null;
     if (o.bg === 'image' && o.image) { img = new Image(); img.src = LY.mediaURL(o.image); await img.decode().catch(() => 0); }
+    // 段落風景照片：先把全部照片載好，錄影時才不會出現黑畫面
+    let slideTl = null;
+    if (o.bg === 'slides') {
+      if (!LY.Slides.enabled()) await LY.Slides.enable(true);
+      slideTl = LY.Slides.timeline(S.doc, S.proj.duration * 1000);
+      await LY.Slides.preload(slideTl.map((x) => x.photo));
+    }
     // 字幕：另外開一個輸出大小的 libass 畫布
     const sub = document.createElement('canvas');
     sub.width = o.W; sub.height = o.H;
@@ -515,7 +522,8 @@
     const draw = () => {
       ctx.fillStyle = o.color || '#101820';
       ctx.fillRect(0, 0, o.W, o.H);
-      if (o.bg === 'video' && isVideo) drawCover(ctx, media, media.videoWidth, media.videoHeight, o.W, o.H);
+      if (slideTl && slideTl.length) LY.Slides.draw(ctx, media.currentTime * 1000, o.W, o.H, slideTl);
+      else if (o.bg === 'video' && isVideo) drawCover(ctx, media, media.videoWidth, media.videoHeight, o.W, o.H);
       else if (img) drawCover(ctx, img, img.naturalWidth, img.naturalHeight, o.W, o.H);
       else { const g = ctx.createLinearGradient(0, 0, o.W * 0.6, o.H); g.addColorStop(0, o.color || '#101820'); g.addColorStop(1, '#000'); ctx.fillStyle = g; ctx.fillRect(0, 0, o.W, o.H); }
       ctx.drawImage(sub, 0, 0, o.W, o.H);

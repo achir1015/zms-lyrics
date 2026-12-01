@@ -11,14 +11,14 @@ MAC = sys.platform == 'darwin'
 
 datas = [('web', 'web')]
 binaries = []
-hiddenimports = ['pymysql', 'certifi', 'opencc', 'faster_whisper', 'ctranslate2', 'tokenizers', 'huggingface_hub', 'numpy']
+hiddenimports = ['pymysql', 'certifi', 'opencc', 'faster_whisper', 'ctranslate2', 'tokenizers', 'huggingface_hub', 'numpy', 'PIL', 'ly.slides']
 for pkg in ('webview', 'clr_loader', 'pythonnet', 'faster_whisper', 'ctranslate2', 'onnxruntime', 'av', 'tokenizers', 'opencc'):
     if importlib.util.find_spec(pkg) is None:          # Intel Mac 沒有 onnxruntime、av；Mac 不需要 pythonnet
         continue
     d, b, h = collect_all(pkg)
     datas += d; binaries += b; hiddenimports += h
 datas += collect_data_files('certifi')
-EXCL = ['tkinter', 'test', 'PIL', 'qrcode', 'torch', 'matplotlib', 'IPython', 'jupyter', 'edge_tts']
+EXCL = ['tkinter', 'test', 'qrcode', 'torch', 'matplotlib', 'IPython', 'jupyter', 'edge_tts']
 
 a = Analysis(['main.py'], pathex=[], binaries=binaries, datas=datas, hiddenimports=hiddenimports,
              hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=EXCL, noarchive=False, optimize=0)
@@ -29,7 +29,7 @@ exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='ZMSLyrics', debug=Fal
           codesign_identity=None, entitlements_file=None, **WINOPT)
 
 m = Analysis(['mcp_main.py'], pathex=[], binaries=[], datas=[], hiddenimports=[], hookspath=[], hooksconfig={},
-             runtime_hooks=[], excludes=EXCL + ['webview', 'numpy', 'faster_whisper', 'pymysql'], noarchive=False, optimize=0)
+             runtime_hooks=[], excludes=EXCL + ['webview', 'numpy', 'faster_whisper', 'pymysql', 'PIL'], noarchive=False, optimize=0)
 mpyz = PYZ(m.pure)
 mexe = EXE(mpyz, m.scripts, [], exclude_binaries=True, name='ZMSLyricsMCP', debug=False, bootloader_ignore_signals=False,
            strip=False, upx=False, console=True, disable_windowed_traceback=False, argv_emulation=False, target_arch=None,

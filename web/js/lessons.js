@@ -43,6 +43,7 @@ window.LY_LESSONS = [
   { id: 'export', title: '輸出字幕與 KTV 影片', desc: 'ASS、SRT、LRC 或直接輸出 MP4', steps: [
     { sel: '#menubar [data-menu=檔案]', do: 'editor', say: '檔案選單的輸出字幕檔，可以存成 ASS、SRT、LRC 或純文字。剪輯軟體不支援 ASS 特效的話，就用輸出 KTV 影片。' },
     { sel: '#pv-stage', do: 'editor', say: '輸出 KTV 影片會把特效直接燒進 MP4，背景可以用原本的影片、圖片或純色，YouTube 和任何播放器都能用。' },
+    { sel: '#menubar [data-menu=預覽]', do: 'editor', say: '預覽選單的段落風景照片，會依歌曲的段落，自動從內建的六十張台灣風景照片挑一張當背景，同一首歌不重複。照片會慢慢推近或平移，段落之間有轉場動畫，字幕、照片和歌曲就搭配在一起了。不喜歡哪一張，可以換一張或自己從圖庫挑。' },
   ] },
   { id: 'mcp', title: 'AI 助理（MCP）', desc: '讓 Claude 用函數名稱幫你做字幕', steps: [
     { sel: '#ed-user', do: 'editor', say: '在使用者選單的 AI 助理設定，可以把本程式接到 Claude。之後只要跟 Claude 說，幫我做粉紅色彈跳的卡拉OK，它就會呼叫這些函數，你會在預覽畫面直接看到動畫。' },

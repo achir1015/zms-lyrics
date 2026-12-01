@@ -8,6 +8,7 @@ import json
 import mimetypes
 import os
 import queue
+import re
 import secrets
 import subprocess
 import sys
@@ -350,8 +351,20 @@ def api_render_start(h, q, body):
     image = a.asset_file(int(body["image"])) if bgmode == "image" and body.get("image") else None
     fonts = [media.font_file(n) for n in body.get("fonts") or []]
     w, hh = [int(x) for x in (body.get("size") or "1920x1080").split("x")]
+    slides = None
+    if bgmode == "slides" and isinstance(body.get("slides"), dict):
+        # 段落風景照片：照片代號 → 內建圖庫檔案（只接受 tw01 這種代號，不能指到別的檔案）
+        gdir = os.path.join(WEB, "assets", "gallery", "taiwan")
+        items = []
+        for x in body["slides"].get("slides") or []:
+            pid_ = str(x.get("photo") or "")
+            fp = os.path.join(gdir, pid_ + ".jpg")
+            if re.fullmatch(r"tw\d{2,3}", pid_) and os.path.isfile(fp):
+                items.append(dict(a=int(x.get("a") or 0), photo=fp, trans=str(x.get("trans") or "fade"), motion=str(x.get("motion") or "in")))
+        if items:
+            slides = dict(slides=items, td=int(body["slides"].get("td") or 1200), end=int(body["slides"].get("end") or 0))
     jid = media.render_start(body.get("ass") or "", out, audio=mfile, video=mfile if (bgmode == "video" and is_video) else None,
-                             image=image, color=body.get("color") or "#101820", size=(w, hh),
+                             image=image, color=body.get("color") or "#101820", size=(w, hh), slides=slides,
                              fps=int(body.get("fps") or 30), duration=float(p.get("duration") or body.get("duration") or 0),
                              quality=body.get("quality") or "high", fonts=[f for f in fonts if f],
                              on_done=lambda path: _log_export(pid, path))

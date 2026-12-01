@@ -56,13 +56,13 @@
     if (!S.proj.media) return LY.toast('請先載入歌曲', 'err');
     const isVideo = S.proj.media_info && S.proj.media_info.kind === 'video';
     const pv = S.doc.preview || {};
-    let bgMode = pv.bg === 'image' && pv.image ? 'image' : pv.bg === 'color' || !isVideo ? 'color' : 'video';
+    let bgMode = pv.bg === 'slides' ? 'slides' : pv.bg === 'image' && pv.image ? 'image' : pv.bg === 'color' || !isVideo ? 'color' : 'video';
     let image = pv.image || null, color = pv.color || '#101820';
     const rx = +S.doc.info.PlayResX, ry = +S.doc.info.PlayResY;
     const sizes = [['1920x1080', '1920×1080 Full HD（橫式）'], ['1280x720', '1280×720 HD'], ['3840x2160', '3840×2160 4K'], ['1080x1920', '1080×1920（直式短影音）'], [rx + 'x' + ry, '和字幕解析度一樣（' + rx + '×' + ry + '）']];
     const size = LY.selectEl(...sizes, S.pref.vsize || (rx + 'x' + ry), () => 0);
     const quality = LY.selectEl(['high', '高畫質（檔案較大）'], ['mid', '一般'], ['small', '小檔案（傳 LINE 用）'], S.pref.vq || 'high', () => 0);
-    const bgSel = LY.selectEl(...(isVideo ? [['video', '原本的影片']] : []), ['color', '純色'], ['image', '圖片'], bgMode, (v) => (bgMode = v));
+    const bgSel = LY.selectEl(...(isVideo ? [['video', '原本的影片']] : []), ['color', '純色'], ['image', '圖片'], ['slides', '🏞 台灣風景照片（依段落自動換）'], bgMode, (v) => (bgMode = v));
     const col = h('input', { type: 'color', value: color });
     const imgBtn = h('button', { class: 'btn sm', onclick: async () => { const fs = await LY.pickFiles('image'); if (!fs.length) return; try { const a = await LY.importMedia(fs[0], 'image'); image = a.id; bgMode = 'image'; bgSel.value = 'image'; imgBtn.textContent = '✓ ' + fs[0].name; } catch (e) { LY.err(e); } } }, image ? '✓ 已選圖片（換一張）' : '選擇背景圖片…');
     const name = h('input', { class: 'inp', value: S.proj.name + '（KTV）' });
@@ -75,6 +75,7 @@
     buttons: [{ label: '取消', value: false }, { label: '開始輸出', primary: true, value: true }] });
     if (!ok) return;
     LY.savePref({ vsize: size.value, vq: quality.value });
+    if (bgMode === 'slides' && !LY.Slides.enabled()) await LY.Slides.enable(true);      // 還沒設定段落照片：自動配好
     return E.renderVideo({ bg: bgMode, image, color: col.value, size: size.value, quality: quality.value, name: name.value.trim(), folder });
   };
   E.renderVideo = async function (o) {
@@ -82,7 +83,8 @@
     const inp = LY.Preview.renderInput();
     let r;
     try {
-      r = await LY.api('render_start', { pid: S.proj.id, ass: inp.ass, bg: o.bg || inp.bg, image: o.image || inp.image, color: o.color || inp.color, size: o.size || (S.doc.info.PlayResX + 'x' + S.doc.info.PlayResY), quality: o.quality || 'high', name: o.name, folder: o.folder || '', fonts: inp.fonts, duration: S.proj.duration });
+      r = await LY.api('render_start', { pid: S.proj.id, ass: inp.ass, bg: o.bg || inp.bg, image: o.image || inp.image, color: o.color || inp.color, size: o.size || (S.doc.info.PlayResX + 'x' + S.doc.info.PlayResY), quality: o.quality || 'high', name: o.name, folder: o.folder || '', fonts: inp.fonts, duration: S.proj.duration,
+        slides: (o.bg || inp.bg) === 'slides' && LY.Slides.enabled() ? LY.Slides.exportInput() : null });
     } catch (e) { return LY.err(e); }
     if (o.background) return r;
     const bar = h('div', { class: 'progress' }, h('div')), msg = h('p', {}, '準備中…');

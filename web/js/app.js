@@ -419,7 +419,7 @@
       ['✂ 拆字（一字一音節）', () => LY.runCommand('拆字()', { selectedOnly: S.sel.size > 1 }).catch(LY.err)],
     ]],
     ['預覽', () => [
-      ['🖼 預覽背景（純色／圖片）…', () => LY.Preview.bgDialog()], ['⛶ 全螢幕預覽', () => LY.Preview.fullscreen()], null,
+      ['🖼 預覽背景（純色／圖片／風景照片）…', () => LY.Preview.bgDialog()], ['🏞 段落風景照片（依段落換台灣風景）…', () => LY.Slides.dialog()], ['⛶ 全螢幕預覽', () => LY.Preview.fullscreen()], null,
       ['▶ 播放／暫停', () => LY.Preview.toggle(), '空白鍵'], ['⟲ 播放目前這一句', () => LY.Preview.playLine(), 'R'],
     ]],
     ['音訊', () => [

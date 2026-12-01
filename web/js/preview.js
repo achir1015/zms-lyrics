@@ -108,7 +108,7 @@
   function applyBg() {
     const pv = (S.doc && S.doc.preview) || {};
     const isVideo = S.proj && S.proj.media_info && S.proj.media_info.kind === 'video';
-    const useVideo = isVideo && pv.bg !== 'color' && pv.bg !== 'image';
+    const useVideo = isVideo && pv.bg !== 'color' && pv.bg !== 'image' && pv.bg !== 'slides';
     video.style.visibility = useVideo ? 'visible' : 'hidden';
     bg.style.backgroundColor = pv.color || '#101820';
     bg.style.backgroundImage = pv.bg === 'image' && pv.image ? 'url("' + LY.mediaURL(pv.image) + '")' : (useVideo ? 'none' : 'linear-gradient(160deg, ' + (pv.color || '#101820') + ', #000)');
@@ -117,12 +117,13 @@
     if (!S.doc) return;
     const pv = Object.assign({ bg: 'auto', color: '#101820' }, S.doc.preview || {});
     const col = h('input', { type: 'color', value: pv.color });
-    const sel = LY.selectEl(['auto', '有影片就用影片'], ['color', '純色'], ['image', '圖片'], pv.bg, (v) => (pv.bg = v));
+    const sel = LY.selectEl(['auto', '有影片就用影片'], ['color', '純色'], ['image', '圖片'], ['slides', '🏞 台灣風景照片（依段落自動換）'], pv.bg, (v) => (pv.bg = v));
     let img = pv.image;
     const imgBtn = h('button', { class: 'btn sm', onclick: async () => { const fs = await LY.pickFiles('image'); if (!fs.length) return; try { const a = await LY.importMedia(fs[0], 'image'); img = a.id; pv.bg = 'image'; sel.value = 'image'; imgBtn.textContent = '✓ ' + fs[0].name; } catch (e) { LY.err(e); } } }, img ? '✓ 已選圖片（換一張）' : '選擇圖片…');
     const ok = await LY.dialog({ title: '預覽與輸出影片的背景', body: h('div', {}, h('p', { class: 'hint' }, '這個設定也會用在「輸出 KTV 影片」。'), h('label', { class: 'fld' }, '背景', sel), h('label', { class: 'fld' }, '純色顏色　', col), h('div', { class: 'fld' }, '背景圖片　', imgBtn)),
       buttons: [{ label: '取消', value: false }, { label: '確定', primary: true, value: true }] });
     if (!ok) return;
+    if (pv.bg === 'slides') return LY.Slides.enable(true).then(() => LY.Slides.dialog());       // 照片細節（轉場、換照片）在段落照片視窗設定
     LY.edit(() => { S.doc.preview = { bg: pv.bg, color: col.value, image: img || null }; }, 'preview');
   };
 
@@ -226,6 +227,7 @@
     const pv = (S.doc && S.doc.preview) || {};
     const isVideo = S.proj && S.proj.media_info && S.proj.media_info.kind === 'video';
     const fonts = [...new Set(S.doc.styles.map((s) => s.Fontname).concat([...A.serialize(S.doc).matchAll(/\\fn([^\\}]+)/g)].map((m) => m[1])))];
-    return { ass: A.serialize(S.doc, { noTemplates: true }), video: isVideo && (pv.bg || 'auto') === 'auto' ? S.proj.media : null, image: pv.bg === 'image' ? pv.image : null, color: pv.color || '#101820', fonts, time: P.time() / 1000, bg: pv.bg || (isVideo ? 'video' : 'color') };
+    return { ass: A.serialize(S.doc, { noTemplates: true }), video: isVideo && (pv.bg || 'auto') === 'auto' ? S.proj.media : null, image: pv.bg === 'image' ? pv.image : null, color: pv.color || '#101820', fonts, time: P.time() / 1000, bg: pv.bg || (isVideo ? 'video' : 'color'),
+      slides: pv.bg === 'slides' && LY.Slides && LY.Slides.enabled() ? LY.Slides.exportInput() : null };
   };
 })();

@@ -231,3 +231,21 @@
 .tap-ball.hit { animation: tapHit .35s ease-out; }
 @keyframes tapHit { 0% { box-shadow: 0 0 0 0 rgba(255,79,154,.75), 0 6px 16px rgba(0,0,0,.45); } 100% { box-shadow: 0 0 0 26px rgba(255,79,154,0), 0 6px 16px rgba(0,0,0,.45); } }
 .narrow .tap-ball { width: 120px; height: 120px; }
+
+/* 段落風景照片 */
+.pv-slides { position: absolute; pointer-events: none; }
+.sl-list { max-height: 52vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.sl-row { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.sl-thumb { width: 128px; height: 72px; object-fit: cover; border-radius: 6px; cursor: pointer; flex: none; }
+.sl-info { flex: 1; min-width: 0; }
+.sl-lyric { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sl-btns { display: flex; flex-direction: column; gap: 4px; flex: none; }
+.sl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; max-height: 60vh; overflow: auto; }
+.sl-cell { cursor: pointer; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: #0b1017; }
+.sl-cell img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+.sl-cell span { display: block; font-size: 12px; padding: 3px 6px; color: var(--fg2); }
+.sl-cell.used { opacity: 0.45; }
+.sl-cell.on { border-color: var(--acc); opacity: 1; }
+.sl-credits { max-height: 56vh; overflow: auto; font-size: 13px; line-height: 1.7; }
+.narrow .sl-row { flex-wrap: wrap; }
+.narrow .sl-thumb { width: 96px; height: 54px; }

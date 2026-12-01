@@ -24,3 +24,7 @@ run-*.sh
 web/assets/voice/manifest.json
 site/*
 !site/ios/
+
+# 圖庫挑選用的暫存（tools/fetch_gallery.py 會重新產生）
+tools/gallery-sheet-*.jpg
+tools/gallery-candidates.json
