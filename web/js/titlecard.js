@@ -25,7 +25,7 @@
   TC.build = async function (doc, opt) {
     doc = doc || S.doc;
     const o = Object.assign({}, TC.DEF, doc.titleCard || {}, opt || {});
-    doc.titleCard = { on: !!o.on, title: o.title || '', lyricist: o.lyricist || '', dur: +o.dur || 5000, size: o.size, csize: +o.csize || 180 };
+    doc.titleCard = { on: !!o.on, title: o.title || '', lyricist: o.lyricist || '', credit: o.credit !== false, dur: +o.dur || 5000, size: o.size, csize: +o.csize || 180 };
     doc.events = doc.events.filter((e) => e.effect !== FX);
     if (!o.on) return doc;
     const W = +doc.info.PlayResX || 1920, H = +doc.info.PlayResY || 1080;
@@ -39,7 +39,7 @@
     if (o.size === 'auto' || !+o.size) ts = Math.round(Math.min(H * 0.5, (W * 0.88 * EM * 100) / (await width100(title || '歌'))));
     else ts = Math.round(+o.size * k);
     // 作詞：預設 180；太長放不下就縮到畫面寬 92%；也不要比歌名大
-    const credit = who ? '作詞：' + who : '';
+    const credit = who && o.credit !== false ? '作詞：' + who : '';      // 作詞這一行可以關掉
     let cs = Math.round((+o.csize || 180) * k);
     if (credit) cs = Math.min(cs, Math.floor((W * 0.92 * EM * 100) / (await width100(credit))), Math.round(ts * 0.85));
     const base = { Fontname: 'Noto Sans TC', Bold: -1, Spacing: 0, PrimaryColour: '&H00FFFFFF', OutlineColour: '&H00301008', BackColour: '&H96000000', MarginL: 20, MarginR: 20, MarginV: 20 };
@@ -66,15 +66,20 @@
     const c = Object.assign({}, TC.DEF, S.doc.titleCard || {});
     const on = h('input', { type: 'checkbox', checked: S.doc.titleCard ? !!c.on : true });
     const title = h('input', { class: 'inp', value: c.title || (S.proj && S.proj.name) || '' });
-    const who = h('input', { class: 'inp', value: c.lyricist || TC.defaultLyricist(), placeholder: '作詞者姓名（空白＝不顯示這一行）' });
+    const who = h('input', { class: 'inp', value: c.lyricist || TC.defaultLyricist(), placeholder: '作詞者姓名' });
+    const showCredit = h('input', { type: 'checkbox', checked: c.credit !== false });
+    const syncCredit = () => { who.disabled = !showCredit.checked; csize.disabled = !showCredit.checked; };
+    showCredit.addEventListener('change', syncCredit);
     const dur = h('input', { class: 'inp', type: 'number', min: 2, max: 30, step: 0.5, value: (c.dur || 5000) / 1000, style: { width: '80px' } });
     const auto = h('input', { type: 'checkbox', checked: c.size === 'auto' || !+c.size });
     const size = h('input', { class: 'inp', type: 'number', min: 40, max: 600, value: +c.size || 240, style: { width: '90px' } });
     const csize = h('input', { class: 'inp', type: 'number', min: 30, max: 400, value: c.csize || 180, style: { width: '90px' } });
+    syncCredit();
     const ok = await LY.dialog({ title: '🎬 歌名片頭（歌曲開始時顯示）', width: '560px', body: h('div', {},
       h('p', { class: 'hint', style: { padding: 0 } }, '歌曲一開始在畫面中央顯示歌名（字放大到約佔畫面寬度），下一行顯示「作詞：姓名」。預覽、輸出字幕檔和 KTV 影片都會有。'),
       h('label', { class: 'inline' }, on, ' 顯示歌名片頭'),
       h('label', { class: 'fld' }, '歌名', title),
+      h('label', { class: 'inline' }, showCredit, ' 顯示「作詞」這一行'),
       h('label', { class: 'fld' }, '作詞', who),
       h('div', { class: 'fld' }, '顯示秒數　', dur, ' 秒'),
       h('div', { class: 'fld' }, '歌名大小　', h('label', { class: 'inline' }, auto, ' 自動（約畫面寬）'), '　或　', size),
@@ -82,7 +87,7 @@
     buttons: [{ label: '取消', value: false }, { label: '套用', primary: true, value: true }] });
     if (!ok) return;
     if (LY.LOCAL && who.value.trim()) LY.savePref({ lyricist: who.value.trim() });
-    const opt = { on: on.checked, title: title.value.trim(), lyricist: who.value.trim(), dur: Math.round(+dur.value * 1000) || 5000, size: auto.checked ? 'auto' : +size.value || 240, csize: +csize.value || 180 };
+    const opt = { on: on.checked, title: title.value.trim(), lyricist: who.value.trim(), credit: showCredit.checked, dur: Math.round(+dur.value * 1000) || 5000, size: auto.checked ? 'auto' : +size.value || 240, csize: +csize.value || 180 };
     const doc = JSON.parse(JSON.stringify(S.doc));
     await TC.build(doc, opt);
     LY.setDoc(doc, 'titlecard');
