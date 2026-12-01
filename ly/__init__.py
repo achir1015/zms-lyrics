@@ -1,7 +1,7 @@
 """資料助秘歌詞字幕編輯。"""
 APP_NAME = "資料助秘歌詞字幕編輯"
 APP_SHORT = "歌詞字幕編輯"
-APP_VERSION = "1.0.7"
+APP_VERSION = "1.0.8"
 APP_ID = "ZMSLyrics"                      # 資料夾、執行檔、安裝檔名稱
 GITHUB_REPO = "achir1015/zms-lyrics"
 AUTHOR = "吳玉柱"

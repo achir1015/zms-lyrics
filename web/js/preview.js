@@ -54,17 +54,27 @@
   P.fontFiles = () => [...weightsUsed()].sort().map((w) => new URL(fontUrl(w), location.href).href);
   P.resetFonts = () => { fontsMap = null; destroyRenderer(); ensureRenderer().catch(LY.err); };
 
+  const abs = (u) => new URL(u, location.href).href;           // worker 裡的相對網址會以 worker 位置為準，一律用絕對網址
+  // JASSUB（libass）的檔案。Intel Mac 電腦版（伺服器回報 jassub_js）：macOS WebKit 跑這個 WebAssembly 會讓網頁程序當掉、畫面變白，
+  // 改用官方純 JavaScript 版：jassub-worker-js.js 先藏起 WebAssembly 再載入 jassub-worker.js，自動改用 jassub-worker.wasm.js。
+  LY.jassubFiles = function () {
+    if (S.state && S.state.jassub_js) {
+      return { workerUrl: abs('lib/jassub/jassub-worker-js.js'), wasmUrl: abs('lib/jassub/LICENSE'), modernWasmUrl: abs('lib/jassub/LICENSE'), legacyWasmUrl: abs('lib/jassub/jassub-worker.wasm.js') };
+    }
+    return { workerUrl: abs('lib/jassub/jassub-worker.js'), wasmUrl: abs('lib/jassub/jassub-worker.wasm'), modernWasmUrl: abs('lib/jassub/jassub-worker-modern.wasm'), legacyWasmUrl: abs('lib/jassub/jassub-worker.wasm.js') };
+  };
+
   async function ensureRenderer() {
     if (js) return js;
     if (!window.JASSUB) throw new Error('缺少字幕繪圖元件');
     const fm = await fontMap();
     const ws = [...weightsUsed()].sort();
     loadedW = ws.join(',');
-    const abs = (u) => new URL(u, location.href).href;           // worker 裡的相對網址會以 worker 位置為準，一律用絕對網址
-    js = new window.JASSUB({
-      canvas, subContent: A.serialize(S.doc), workerUrl: abs('lib/jassub/jassub-worker.js'), wasmUrl: abs('lib/jassub/jassub-worker.wasm'), modernWasmUrl: abs('lib/jassub/jassub-worker-modern.wasm'), legacyWasmUrl: abs('lib/jassub/jassub-worker.wasm.js'),
+    js = new window.JASSUB(Object.assign({
+      canvas, subContent: A.serialize(S.doc),
+    }, LY.jassubFiles(), {
       availableFonts: fm, fonts: ws.map((w) => abs(fontUrl(w))), fallbackFont: 'noto sans tc', onDemandRender: false, targetFps: 30, useLocalFonts: false, prescaleHeightLimit: 1440,
-    });
+    }));
     js.addEventListener && js.addEventListener('error', (e) => console.warn('JASSUB', e));
     layout();
     syncTime(true);

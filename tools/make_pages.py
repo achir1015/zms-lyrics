@@ -18,7 +18,7 @@ from ly import APP_NAME, APP_VERSION  # noqa: E402
 
 WEB = os.path.join(HERE, "web")
 OUT = os.path.join(HERE, "site")            # docs/ 放開發文件，線上版另外放 site/
-SKIP = shutil.ignore_patterns("manifest.json", "__pycache__", "test-*.html", "_pubtest", "default.woff2", "jassub.es.js")
+SKIP = shutil.ignore_patterns("manifest.json", "__pycache__", "test-*.html", "_pubtest", "default.woff2", "jassub.es.js", "jassub-worker.wasm.js", "jassub-worker-js.js")  # 後兩個只給 Intel Mac 電腦版
 
 
 def main():

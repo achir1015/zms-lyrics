@@ -9,6 +9,8 @@ import mimetypes
 import os
 import queue
 import secrets
+import subprocess
+import sys
 import threading
 import time
 import traceback
@@ -60,7 +62,7 @@ def api_state(h, q, body):
     a = SESSIONS.get(h.headers.get("X-Session") or "")
     out = dict(ready=STATE["ready"], error=STATE["error"], app=APP_NAME, version=APP_VERSION, credit=CREDIT,
                native=bool(STATE["native"]), funcs=[dict(id=f[0], name=f[1], desc=f[2]) for f in FUNCS],
-               roles=ROLES, desktop=True)
+               roles=ROLES, desktop=True, jassub_js=_intel_mac())
     if STATE["ready"]:
         b = Library(STATE["db"])
         out["has_users"] = b.has_users()
@@ -69,6 +71,25 @@ def api_state(h, q, body):
         out["user"] = dict(uid=a.uid, name=a.user["name"], is_admin=bool(a.user["is_admin"]),
                            perms={f[0]: a.level(f[0]) for f in FUNCS})
     return out
+
+
+_INTEL_MAC = []
+
+
+def _intel_mac():
+    """Intel 晶片的 Mac：macOS 的 WebKit 跑 libass 的 WebAssembly 會讓網頁程序當掉（打開歌曲一秒後畫面變白），
+    預覽字幕改用 JASSUB 的純 JavaScript 版（web/lib/jassub/jassub-worker-js.js）。
+    Apple 晶片（含用 Rosetta 執行這個 Intel 版程式）hw.optional.arm64＝1，照常用 WebAssembly。"""
+    if not _INTEL_MAC:
+        ok = False
+        if sys.platform == "darwin":
+            try:
+                ok = subprocess.run(["/usr/sbin/sysctl", "-n", "hw.optional.arm64"], capture_output=True, text=True,
+                                    timeout=5).stdout.strip() != "1"
+            except Exception:
+                ok = True
+        _INTEL_MAC.append(ok)
+    return _INTEL_MAC[0]
 
 
 def _need_ready():
