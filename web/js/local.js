@@ -560,6 +560,47 @@
     ctx.drawImage(el, (W - w * k) / 2, (H - hh * k) / 2, w * k, hh * k);
   }
 
+  // ------------------------------------------------------------ 其他 App 送來的歌（iPhone／iPad）
+  // Suno歌詞產生器按「送到歌詞字幕編輯」→ zmslyrics://import → App 原生程式把歌曲與卡拉OK字幕收進 inbox（Inbox.swift）
+  // → 這裡匯入成新歌曲（字幕先存成 pendingAss，打開時由 openSong 讀進來，和電腦版 MCP import_song 相同）
+  let inboxBusy = false;
+  async function importInbox() {
+    if (!window.ZMSIOS || inboxBusy) return;
+    inboxBusy = true;
+    let last = null, n = 0;
+    try {
+      const list = await (await fetch('/__inbox', { cache: 'no-store' })).json();
+      for (const it of list) {
+        const m = it.meta || {};
+        const name = String(m.name || '送來的歌曲').trim().slice(0, 120);
+        try {
+          if (!m.audio) throw bizErr('沒有歌曲檔');
+          const f = (x) => '/__inbox/' + encodeURIComponent(it.id) + '/' + encodeURIComponent(x);
+          const r = await fetch(f(m.audio));
+          if (!r.ok) throw bizErr('讀不到歌曲檔');
+          const a = await addAsset(await r.blob(), name + ext(m.audio), 'audio');
+          let ass = '';
+          if (m.ass) { const t = await fetch(f(m.ass)); if (t.ok) ass = (await t.text()).replace(/^﻿/, ''); }
+          const data = ass ? { pendingAss: ass } : (m.lyrics ? { pendingLyrics: String(m.lyrics) } : {});
+          last = (await R.project_save({ name, artist: m.artist || '', media: a.id, audio: a.id, duration: a.dur || 0, data })).id;
+          n++;
+        } catch (e) {
+          LY.toast('「' + name + '」匯入失敗：' + e.message, 'err');
+        } finally {
+          await fetch('/__inbox_done?id=' + encodeURIComponent(it.id), { method: 'POST' }).catch(() => 0);
+        }
+      }
+    } catch (e) {
+      LY.toast('讀取送來的歌曲失敗：' + e.message, 'err');
+    } finally { inboxBusy = false; }
+    if (!last) return;
+    if (LY.saveNow && LY.S && LY.S.proj) await LY.saveNow().catch(() => 0);
+    await LY.openSong(last);
+    if (n > 1) LY.toast('已收到 ' + n + ' 首送來的歌曲（在首頁的歌曲清單）', 'ok');
+  }
+  window.__zmsInbox = importInbox;
+  if (APP === 'ios') LY.on('login', () => setTimeout(importInbox, 600));      // App 被「送歌」叫起來時，網頁開好後自己檢查一次
+
   // ------------------------------------------------------------ 給其他程式用
   LY.LOCAL = {
     app: APP,

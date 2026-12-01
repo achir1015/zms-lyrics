@@ -45,6 +45,10 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         UIUserInterfaceStyle: Dark
         NSPhotoLibraryUsageDescription: 選取背景圖片或影片
+        CFBundleURLTypes:                 # Suno歌詞產生器「送到歌詞字幕編輯」：zmslyrics://import?src=…
+          - CFBundleURLName: com.achir.zmslyrics.import
+            CFBundleURLSchemes:
+              - zmslyrics
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
 schemes:

@@ -99,11 +99,27 @@ final class LocalServer {
             return
         }
 
+        // 其他 App 送來的歌（見 Inbox.swift）：清單、收完刪除；檔案本身走下面的 GET /__inbox/<代號>/<檔名>
+        if path == "/__inbox" {
+            let b = (try? JSONSerialization.data(withJSONObject: Inbox.list())) ?? Data("[]".utf8)
+            send(c, "HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: \(b.count)\r\nCache-Control: no-store\r\n\(LocalServer.isolation)Connection: close\r\n\r\n", b)
+            return
+        }
+        if method == "POST" && path == "/__inbox_done" {
+            for kv in query.split(separator: "&") where kv.hasPrefix("id=") {
+                Inbox.remove(String(kv.dropFirst(3)).removingPercentEncoding ?? "")
+            }
+            send(c, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\nConnection: close\r\n\r\n", Data("{\"ok\":true}".utf8))
+            return
+        }
+
         if path.hasSuffix("/") { path += "index.html" }
         var range: String?
         for l in lines.dropFirst() where l.lowercased().hasPrefix("range:") { range = l.dropFirst(6).trimmingCharacters(in: .whitespaces) }
 
-        guard !path.contains(".."), let body = try? Data(contentsOf: root.appendingPathComponent(String(path.dropFirst())), options: .mappedIfSafe) else {
+        let file = path.hasPrefix("/__inbox/") ? Inbox.dir.appendingPathComponent(String(path.dropFirst(9)))
+                                               : root.appendingPathComponent(String(path.dropFirst()))
+        guard !path.contains(".."), let body = try? Data(contentsOf: file, options: .mappedIfSafe) else {
             send(c, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", nil)
             return
         }

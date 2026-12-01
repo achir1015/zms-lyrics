@@ -21,6 +21,7 @@ struct ZMSLyricsApp: App {
             WebContainer()
                 .background(Color(red: 0.106, green: 0.133, blue: 0.173))
                 .ignoresSafeArea()
+                .onOpenURL { Inbox.receive($0) }      // Suno歌詞產生器送歌進來：zmslyrics://import?src=…
         }
     }
 }
@@ -85,6 +86,12 @@ final class Web: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate
             pop.permittedArrowDirections = []
         }
         present(vc) {}
+    }
+
+    func alert(_ m: String) {
+        let ac = UIAlertController(title: nil, message: m, preferredStyle: .alert)
+        ac.addAction(UIAlertAction(title: "確定", style: .default))
+        present(ac) {}
     }
 
     // 網頁要用相機／麥克風時（目前沒用到）
