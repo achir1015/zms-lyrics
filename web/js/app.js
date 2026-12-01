@@ -410,7 +410,8 @@
       ['⧉ 複製這一行', () => LY.Grid.duplicate(), 'Ctrl+D'], ['🗑 刪除選取的行', () => LY.Grid.del(), 'Del'], null,
       ['⤵ 合併選取的行', () => LY.Grid.join()], ['✂ 在游標處拆成兩行', () => LY.Grid.splitAtCursor()], ['⇅ 與下一行交換', () => LY.Grid.swap()], null,
       ['🅰 樣式管理員…', () => LY.Side.tab('style')], ['📐 字幕屬性（解析度）…', () => LY.Grid.props()],
-      ['🌐 雙語字幕…', () => LY.Side.toolDialog('雙語字幕')], ['🎤 KTV 雙行交錯', () => LY.runCommand('KTV雙行()').catch(LY.err)],
+      ['🌐 雙語字幕…', () => LY.Side.toolDialog('雙語字幕')], ['🎤 KTV 雙行交錯', () => LY.runCommand('KTV雙行()').catch(LY.err)], null,
+      ['🎬 歌名片頭（前 5 秒顯示歌名、作詞）…', () => LY.TitleCard.dialog()],
     ]],
     ['時間', () => [
       ['⏱ 時間平移…', () => LY.Side.toolDialog('時間平移')], ['⇤ 開始時間＝播放位置', () => LY.Wave.setStartAtPlayhead(), '['], ['⇥ 結束時間＝播放位置', () => LY.Wave.setEndAtPlayhead(), ']'], null,

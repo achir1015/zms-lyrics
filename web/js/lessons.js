@@ -39,6 +39,7 @@ window.LY_LESSONS = [
   { id: 'style', title: '樣式與雙語字幕', desc: '字型、顏色、位置；中英對照', steps: [
     { sel: '#side-tabs [data-tab=style]', do: 'tab:style', say: '樣式分頁可以改字型、大小、顏色、外框、陰影和位置。主要色是唱過的顏色，未唱色是還沒唱到的顏色。' },
     { sel: '#pane-style', do: 'tab:style', say: '要做雙語字幕，按雙語按鈕，會建立第二語言的樣式並複製整份時間軸，再把翻譯貼進去，上下位置會自動排好不會重疊。' },
+    { sel: '#menubar [data-menu=字幕]', do: 'editor', say: '每首歌一開始的五秒，畫面中央會自動顯示歌名，字放大到大約整個畫面寬，下面一行是作詞者的名字。要改歌名、作詞者、顯示秒數或字的大小，或是不想顯示，到字幕選單的歌名片頭設定。' },
   ] },
   { id: 'export', title: '輸出字幕與 KTV 影片', desc: 'ASS、SRT、LRC 或直接輸出 MP4', steps: [
     { sel: '#menubar [data-menu=檔案]', do: 'editor', say: '檔案選單的輸出字幕檔，可以存成 ASS、SRT、LRC 或純文字。剪輯軟體不支援 ASS 特效的話，就用輸出 KTV 影片。' },

@@ -364,6 +364,11 @@
     const r = LY.Vocal.alignEndsSync(realLines(sel(doc, ctx)), act, doc);
     return { doc, msg: '句尾對齊：調整了 ' + r.changed + ' 句' + (r.vocal ? '（依人聲停頓 ' + r.byVocal + ' 句）' : '（沒有純人聲音軌，依字長限制）') };
   });
+  FX.tool(['歌名片頭', 'title_card'], '歌曲前幾秒在畫面中央顯示歌名（約畫面寬）＋「作詞：姓名」（大小 180）。顯示=否 可移除。', [{ k: '顯示', type: 'select', def: '是', options: ['是', '否'] }, { k: '作詞', type: 'text', def: '' }, num('秒數', 5, 2, 30, 0.5, '秒')], async (doc, a) => {
+    const on = a.顯示 !== '否' && a.顯示 !== false;
+    await LY.TitleCard.build(doc, { on, lyricist: a.作詞 || (doc.titleCard && doc.titleCard.lyricist) || LY.TitleCard.defaultLyricist(), dur: Math.round((+a.秒數 || 5) * 1000) });
+    return { doc, msg: on ? '已加上歌名片頭' : '已移除歌名片頭' };
+  });
   FX.tool(['時間平移', '移動時間', 'shift_times'], '把字幕時間整體往後（正數）或往前（負數）移動。', [num('秒', 0.5, -3600, 3600, 0.01, '秒')], (doc, a, ctx) => {
     const d = Math.round((Number(a.秒 !== undefined ? a.秒 : a[0]) || 0) * 1000);
     for (const e of sel(doc, ctx)) { e.start = Math.max(0, e.start + d); e.end = Math.max(e.start, e.end + d); }
