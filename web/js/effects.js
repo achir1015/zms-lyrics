@@ -200,10 +200,15 @@
     .concat(FX.custom.map((c) => ({ 名稱: c.name, 分類: '我的特效', 說明: '根據「' + ((FX.BY[c.base] || {}).name || c.base) + '」另存的自訂特效', 參數: c.params })));
 
   // 字幕裡最常用、而且有字幕行的樣式
+  // 片頭的「片頭歌名」「片頭作詞」不算（新歌只有片頭兩行時，以前會把歌詞全部放進「片頭歌名」樣式）
+  FX.TITLE_STYLES = ['片頭歌名', '片頭作詞'];
   FX.mainStyle = function (doc) {
     const cnt = {};
-    for (const e of doc.events) if ((!e.comment || e.effect === 'karaoke') && e.effect !== 'fx' && A.strip(e.text).trim()) cnt[e.style] = (cnt[e.style] || 0) + 1;
-    return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || (doc.styles[0] || {}).Name || 'Default';
+    for (const e of doc.events) if ((!e.comment || e.effect === 'karaoke') && e.effect !== 'fx' && e.effect !== 'title' && !FX.TITLE_STYLES.includes(e.style) && A.strip(e.text).trim()) cnt[e.style] = (cnt[e.style] || 0) + 1;
+    const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+    if (top) return top;
+    if (doc.styles.some((s) => s.Name === 'Default')) return 'Default';
+    return (doc.styles.find((s) => !FX.TITLE_STYLES.includes(s.Name)) || {}).Name || 'Default';
   };
   FX.karaLines = (doc, style) => doc.events.filter((e) => (!e.comment || e.effect === 'karaoke') && (!e.effect || e.effect === 'karaoke') && (!style || e.style === style));
 

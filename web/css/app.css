@@ -125,7 +125,8 @@
 .sgrid td { padding: 3px 6px; border-bottom: 1px solid #222c39; white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
 .sgrid td.w { max-width: none; width: 100%; white-space: nowrap; }
 .sgrid tr { cursor: default; }
-.sgrid tbody tr:hover { background: #1c2533; }
+@media (hover: hover) { .sgrid tbody tr:hover { background: #1c2533; } }   /* 觸控螢幕點過的列會一直留著 hover 底色，看起來像選錯列 */
+.sgrid td.st { cursor: pointer; text-decoration: underline dotted #6c7c94; text-underline-offset: 3px; }
 .sgrid tr.sel { background: #24405a; }
 .sgrid tr.cur { background: #2b5577; box-shadow: inset 3px 0 0 var(--kara); }
 .sgrid tr.cmt td { color: #8c9ab0; font-style: italic; }
@@ -202,7 +203,16 @@
 .narrow .tp-seek { flex: 1 1 100%; order: 10; }
 .narrow .side { flex: none; height: 70vh; border-left: none; border-top: 1px solid var(--line); }
 .narrow .fx-grid { grid-template-columns: repeat(2, 1fr); }
-.narrow .ed-bottom { flex: none; min-height: 70vh; }
+/* 下方字幕格固定高度，自己捲動 → 表頭（#、層、開始、結束…）凍結在上面 */
+.narrow .ed-bottom { flex: none; height: 88vh; height: 88dvh; min-height: 420px; }
+.narrow .grid-wrap { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
+.narrow .sgrid { font-size: 14px; }
+.narrow .sgrid td { padding: 7px 6px; }
+.narrow .sgrid th:first-child, .narrow .sgrid td:first-child { position: sticky; left: 0; background: #17202b; z-index: 1; }
+.narrow .sgrid th:first-child { z-index: 2; background: #202a37; }
+.narrow .sgrid tr.sel td:first-child { background: #24405a; }
+.narrow .sgrid tr.cur td:first-child { background: #2b5577; }
+.narrow .sgrid tr.playing td:first-child { background: var(--kara); }
 .narrow .wave-wrap { flex-basis: 150px; }
 .narrow .dlg { max-width: 96vw; }
 .narrow .prm { grid-template-columns: 80px 1fr 50px; }
