@@ -29,7 +29,7 @@
       const c = cps(e);
       const kind = cls(e);
       html.push('<tr data-id="' + e.id + '" class="' + kind + (S.sel.has(e.id) ? ' sel' : '') + (e.id === S.cur ? ' cur' : '') + '"><td>' + (i + 1) + '</td><td>' + (e.layer || 0) + '</td><td>' + A.fmtTime(e.start) + '</td><td>' + A.fmtTime(e.end) +
-        '</td><td>' + ((e.end - e.start) / 1000).toFixed(2) + '</td><td>' + LY.esc(e.style) + '</td><td>' + LY.esc(e.actor || '') + '</td><td>' + LY.esc(e.effect || '') +
+        '</td><td>' + ((e.end - e.start) / 1000).toFixed(2) + '</td><td class="st" title="點這裡換樣式">' + LY.esc(e.style) + ' ▾</td><td>' + LY.esc(e.actor || '') + '</td><td>' + LY.esc(e.effect || '') +
         '</td><td class="' + (c > 18 && !kind ? 'cps-hi' : '') + '">' + (kind === 'tpl' ? '' : c) + '</td><td class="w">' + textHtml(e.text) + '</td></tr>');
     });
     tbody.innerHTML = html.join('');
@@ -56,6 +56,18 @@
     } else if (e.ctrlKey) { LY.select(id, 'toggle'); anchor = id; }
     else if (e.button === 2 && S.sel.has(id)) { S.cur = id; LY.emit('cur', id); }
     else { LY.select(id); anchor = id; }
+  });
+  // 點「樣式」欄：直接在這一列選樣式（這一列在選取範圍內 → 選取的行一起改）
+  tbody.addEventListener('click', (e) => {
+    const td = e.target.closest('td.st');
+    if (!td || !S.proj || !S.proj.editable) return;
+    const id = td.parentElement.dataset.id, ev = LY.ev(id);
+    if (!ev) return;
+    const ids = S.sel.has(id) ? [...S.sel] : [id];
+    const targets = ids.map(LY.ev).filter((x) => x && x.effect !== 'title' && !LY.isFx(x));
+    if (!targets.length) return LY.toast('片頭那兩行的樣式請到「字幕 → 歌名片頭」調整', 'err');
+    LY.menu(td, [(targets.length > 1 ? '把選取的 ' + targets.length + ' 行改成' : '這一行改成') + '：'].concat(
+      S.doc.styles.filter((s) => s.Name !== '片頭歌名' && s.Name !== '片頭作詞').map((s) => [(targets.every((x) => x.style === s.Name) ? '✓ ' : '　') + s.Name, () => LY.edit(() => targets.forEach((x) => { x.style = s.Name; }), 'meta')])));
   });
   tbody.addEventListener('dblclick', (e) => {
     const tr = e.target.closest('tr');
@@ -106,7 +118,7 @@
       h('label', { class: 'inline', title: '註解行不會顯示（卡拉OK模板行也是註解）' }, cmt, '註解'),
       h('span', { class: 'hint', style: { padding: 0 } }, '層'), num('layer', '圖層（數字大的蓋在上面）'),
       h('span', { class: 'hint', style: { padding: 0 } }, '開始'), tm('start'), h('span', { class: 'hint', style: { padding: 0 } }, '結束'), tm('end'), h('span', { class: 'hint', style: { padding: 0 } }, '長度'), dur,
-      styleSel, txt('actor', '演員／說話人', '96px'), txt('effect', '特效欄', '150px'),
+      h('span', { class: 'hint', style: { padding: 0 } }, '樣式'), styleSel, txt('actor', '演員／說話人', '96px'), txt('effect', '特效欄', '150px'),
       h('span', { class: 'hint', style: { padding: 0 } }, '邊距 左右上下'), num('ml', '左邊距（0＝用樣式的）'), num('mr', '右邊距'), num('mv', '上下邊距')));
     const ta = h('textarea', { class: 'eb-text', disabled: ro, spellcheck: 'false', placeholder: '歌詞文字（{\\k20} 是卡拉OK時間；Enter＝完成並到下一句；Ctrl+Enter＝換行 \\N）' });
     ta.value = e.text;

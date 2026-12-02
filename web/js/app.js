@@ -269,8 +269,16 @@
       doc.events = lines.map((t, i) => { const e = A.newEvent({ start: Math.round(i * per), end: Math.round((i + 0.92) * per), style, text: t }); LY.Kara.autoSplit(e, 'char'); return e; });
     }
     doc.events.forEach((e) => { if (!e.id) e.id = A.newId(); });
+    // 修復舊版的錯誤：新歌只有片頭時，貼上／語音轉字幕／打拍子產生的歌詞被放進「片頭歌名」樣式
+    const TS = ['片頭歌名', '片頭作詞'];
+    const wrong = doc.events.filter((e) => e.effect !== 'title' && TS.includes(e.style));
+    if (wrong.length) {
+      if (!doc.styles.some((s) => s.Name === 'Default')) doc.styles.unshift(A.defaultStyle('Default'));
+      const to = LY.FX ? LY.FX.mainStyle(doc) : 'Default';
+      wrong.forEach((e) => { e.style = to; });
+    }
     S.proj = p; S.doc = doc; S.undo = []; S.redo = []; S.dirty = false; S.sel = new Set();
-    const first = doc.events.find((e) => !e.comment && e.effect !== 'fx') || doc.events[0];
+    const first = doc.events.find(LY.isLyric) || doc.events.find((e) => !e.comment && e.effect !== 'fx' && e.effect !== 'title') || doc.events[0];
     S.cur = first ? first.id : null;
     if (S.cur) S.sel.add(S.cur);
     LY.screen('editor');
@@ -280,6 +288,10 @@
     setSaveState(p.editable ? '' : '（唯讀：別人分享的歌曲）');
     LY.emit('open', p);
     LY.emit('doc', 'open');
+    if (wrong.length && !pending && p.editable) {
+      await LY.api('project_save', { id: p.id, data: doc }).catch(LY.err);
+      LY.toast('已把 ' + (wrong.filter(LY.isLyric).length || wrong.length) + ' 行誤設成「片頭」樣式的歌詞改回「' + wrong[0].style + '」。如果之前套過特效，請到「✨ 特效」按「重新套用」。', 'ok');
+    }
     if (pending && p.editable) {
       await LY.api('project_save', { id: p.id, data: doc }).catch(LY.err);
       LY.toast(p.data.pendingAss ? '已讀入送來的卡拉OK字幕（' + doc.events.length + ' 句）' : '已放入送來的歌詞（時間先平均分配，可用「語音轉字幕」對時）', 'ok');
