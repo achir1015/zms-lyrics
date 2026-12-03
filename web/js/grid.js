@@ -22,21 +22,62 @@
   function textHtml(t) {
     return LY.esc(t).replace(/\{([^}]*)\}/g, (m, b) => (/\\(k|kf|ko|K)\d/.test(b) ? '<span class="kt">·</span>' : '<span class="tg">✱</span>'));
   }
+  // 欄位：[標題, 內容]。手機（窄螢幕）把「文字」移到第二欄，和「#」一起凍結在左邊（像 Excel 凍結窗格），其他欄左右滑動看
+  const COLS = [
+    ['#', 'n', (e, i) => '' + (i + 1)], ['層', '', (e) => '' + (e.layer || 0)], ['開始', '', (e) => A.fmtTime(e.start)], ['結束', '', (e) => A.fmtTime(e.end)],
+    ['長度', '', (e) => ((e.end - e.start) / 1000).toFixed(2)], ['樣式', 'y', (e) => LY.esc(e.style)], ['演員', '', (e) => LY.esc(e.actor || '')], ['特效', '', (e) => LY.esc(e.effect || '')],
+    ['字/秒', 's', (e, i, kind, c) => (kind === 'tpl' ? '' : '' + c)], ['文字', 't', (e) => textHtml(e.text)],
+  ];
+  const narrowNow = () => document.documentElement.classList.contains('narrow');
+  let headMode = null;
+  // 手機：# 文字（凍結）→ 樣式（緊接在文字旁，點目前這一列的樣式格就能下拉選）→ 時間 → 其他
+  function cols() { return narrowNow() ? [COLS[0], COLS[9], COLS[5], COLS[2], COLS[3], COLS[4], COLS[1], COLS[6], COLS[7], COLS[8]] : COLS; }
+  // 目前這一列的「樣式」格換成下拉選單：選好列後直接在同一列改樣式，不用看上方編輯框（選了好幾列就一起改）
+  function placeStyleSel() {
+    for (const old of tbody.querySelectorAll('select.g-style')) { const td = old.parentNode; const ev = LY.ev(td.parentNode.dataset.id); td.textContent = ev ? ev.style : ''; }
+    const tr = tbody.querySelector('tr.cur');
+    const e = tr && LY.ev(tr.dataset.id);
+    if (!e || !S.proj || !S.proj.editable) return;
+    const td = cell(tr, 'y');
+    const sel = h('select', { class: 'g-style', title: '這一列的樣式（選了好幾列會一起改）' }, S.doc.styles.map((s) => h('option', { value: s.Name }, s.Name)));
+    if (!S.doc.styles.some((s) => s.Name === e.style)) sel.prepend(h('option', { value: e.style }, e.style));
+    sel.value = e.style;
+    sel.addEventListener('change', () => {
+      const v = sel.value;
+      const ids = S.sel.has(e.id) && S.sel.size > 1 ? [...S.sel] : [e.id];
+      LY.edit(() => { for (const id of ids) { const x = LY.ev(id); if (x) x.style = v; } }, 'meta');
+      if (ids.length > 1) LY.toast(ids.length + ' 列都改成「' + v + '」樣式', 'ok');
+    });
+    td.textContent = '';
+    td.append(sel);
+  }
+  function tdCls(k, narrow) { return k === 'n' ? (narrow ? 'c-n fz' : '') : k === 't' ? (narrow ? 'w c-t fz' : 'w') : ''; }
+  function head() {
+    const nw = narrowNow();
+    if (headMode === nw) return;
+    headMode = nw;
+    $('#sgrid thead').innerHTML = '<tr>' + cols().map(([t, k]) => '<th' + (tdCls(k, nw) ? ' class="' + tdCls(k, nw) + '"' : '') + '>' + t + '</th>').join('') + '</tr>';
+  }
   G.render = function () {
+    head();
     rows = visible();
+    const nw = narrowNow(), cs = cols();
     const html = [];
     rows.forEach((e, i) => {
       const c = cps(e);
       const kind = cls(e);
-      html.push('<tr data-id="' + e.id + '" class="' + kind + (S.sel.has(e.id) ? ' sel' : '') + (e.id === S.cur ? ' cur' : '') + '"><td>' + (i + 1) + '</td><td>' + (e.layer || 0) + '</td><td>' + A.fmtTime(e.start) + '</td><td>' + A.fmtTime(e.end) +
-        '</td><td>' + ((e.end - e.start) / 1000).toFixed(2) + '</td><td>' + LY.esc(e.style) + '</td><td>' + LY.esc(e.actor || '') + '</td><td>' + LY.esc(e.effect || '') +
-        '</td><td class="' + (c > 18 && !kind ? 'cps-hi' : '') + '">' + (kind === 'tpl' ? '' : c) + '</td><td class="w">' + textHtml(e.text) + '</td></tr>');
+      html.push('<tr data-id="' + e.id + '" class="' + kind + (S.sel.has(e.id) ? ' sel' : '') + (e.id === S.cur ? ' cur' : '') + '">' +
+        cs.map(([, k, f]) => { const cl = (k === 's' && c > 18 && !kind ? 'cps-hi' : tdCls(k, nw)); return '<td' + (cl ? ' class="' + cl + '"' : '') + '>' + f(e, i, kind, c) + '</td>'; }).join('') + '</tr>');
     });
     tbody.innerHTML = html.join('');
-    if (S.hideFx && S.doc && S.doc.events.some(LY.isFx)) tbody.insertAdjacentHTML('beforeend', '<tr class="fx"><td></td><td colspan="9">（已隱藏 ' + S.doc.events.filter(LY.isFx).length + ' 行特效產生的 fx 行，「檢視」選單可以顯示）</td></tr>');
+    if (S.hideFx && S.doc && S.doc.events.some(LY.isFx)) tbody.insertAdjacentHTML('beforeend', '<tr class="fx"><td' + (nw ? ' class="c-n fz"' : '') + '></td><td colspan="9">（已隱藏 ' + S.doc.events.filter(LY.isFx).length + ' 行特效產生的 fx 行，「檢視」選單可以顯示）</td></tr>');
+    placeStyleSel();
   };
+  LY.on('resize', () => { if (headMode !== null && headMode !== narrowNow() && S.doc) G.render(); });
   function markSel() {
     for (const tr of tbody.children) { const id = tr.dataset.id; tr.classList.toggle('sel', S.sel.has(id)); tr.classList.toggle('cur', id === S.cur); }
+    const cur = tbody.querySelector('tr.cur');
+    if (!(cur && cur.querySelector('select.g-style'))) placeStyleSel();     // 換了目前列才搬下拉選單（正在選的時候不要重建）
   }
   function scrollToCur() {
     const tr = tbody.querySelector('tr.cur');
@@ -44,7 +85,17 @@
     const r = tr.offsetTop, hh = wrap.clientHeight;
     if (r < wrap.scrollTop + 24 || r > wrap.scrollTop + hh - 30) wrap.scrollTop = r - hh / 3;
   }
+  // 手機：手指是在「滑動」字幕列（或按住讓正在滑行的列表停下來）時，不要當成點選某一列（以前會選到別列、畫面跳回目前列）
+  let touch = null, lastScroll = 0;
+  const onScroll = () => { lastScroll = performance.now(); };
+  wrap.addEventListener('scroll', onScroll, { passive: true });
+  const main = document.querySelector('.ed-main');
+  if (main) main.addEventListener('scroll', onScroll, { passive: true });
+  tbody.addEventListener('touchstart', (e) => { const t = e.touches[0]; touch = { x: t.clientX, y: t.clientY, at: performance.now(), moved: e.touches.length > 1 || performance.now() - lastScroll < 150 }; }, { passive: true });
+  tbody.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (touch && Math.hypot(t.clientX - touch.x, t.clientY - touch.y) > 10) touch.moved = true; }, { passive: true });
   tbody.addEventListener('mousedown', (e) => {
+    if (touch && performance.now() - touch.at < 1500) { const bad = touch.moved; touch = null; if (bad) return; }
+    if (e.target.closest('select')) return;                               // 點的是這一列的樣式下拉選單
     const tr = e.target.closest('tr');
     if (!tr || !tr.dataset.id) return;
     const id = tr.dataset.id;
@@ -58,6 +109,7 @@
     else { LY.select(id); anchor = id; }
   });
   tbody.addEventListener('dblclick', (e) => {
+    if (e.target.closest('select')) return;
     const tr = e.target.closest('tr');
     if (!tr || !tr.dataset.id) return;
     const ev = LY.ev(tr.dataset.id);
@@ -111,7 +163,10 @@
     const ta = h('textarea', { class: 'eb-text', disabled: ro, spellcheck: 'false', placeholder: '歌詞文字（{\\k20} 是卡拉OK時間；Enter＝完成並到下一句；Ctrl+Enter＝換行 \\N）' });
     ta.value = e.text;
     ta.addEventListener('focus', () => { typing = JSON.stringify(S.doc); });
-    ta.addEventListener('input', () => { e.text = ta.value.replace(/\r?\n/g, '\\N'); LY.changed('text'); updateRow(e); });
+    // 手機：文字框依內容自動長高，不在框裡捲動（不然手指往上滑會被框吃掉，整頁像凍住）
+    const grow = () => { if (!narrowNow()) return; ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; };
+    requestAnimationFrame(grow);
+    ta.addEventListener('input', () => { e.text = ta.value.replace(/\r?\n/g, '\\N'); LY.changed('text'); updateRow(e); grow(); });
     ta.addEventListener('blur', commitTyping);
     ta.addEventListener('keydown', (k) => {
       if (k.key === 'Enter' && k.ctrlKey) { k.preventDefault(); insertAt(ta, '\\N'); }
@@ -141,8 +196,10 @@
   }
   function updateRow(e) {
     const tr = tbody.querySelector('tr[data-id="' + e.id + '"]');
-    if (tr) tr.lastElementChild.innerHTML = textHtml(e.text);
+    if (tr) cell(tr, 't').innerHTML = textHtml(e.text);
   }
+  // 依欄位種類找格子（手機版欄位順序不同）
+  function cell(tr, key) { const i = cols().findIndex((c) => c[1] === key || c[0] === key); return tr.children[i] || tr.lastElementChild; }
 
   // ------------------------------------------------------------ 操作
   const selected = () => S.doc.events.filter((e) => S.sel.has(e.id));
@@ -267,7 +324,7 @@
   let renderT = null;
   LY.on('doc', (what) => {
     if (what === 'text') return;           // 打字時只更新那一列
-    if (what === 'drag') { const e = LY.curEv(); if (e) { const tr = tbody.querySelector('tr[data-id="' + e.id + '"]'); if (tr) { tr.children[2].textContent = A.fmtTime(e.start); tr.children[3].textContent = A.fmtTime(e.end); tr.children[4].textContent = ((e.end - e.start) / 1000).toFixed(2); updateRow(e); } } return; }
+    if (what === 'drag') { const e = LY.curEv(); if (e) { const tr = tbody.querySelector('tr[data-id="' + e.id + '"]'); if (tr) { cell(tr, '開始').textContent = A.fmtTime(e.start); cell(tr, '結束').textContent = A.fmtTime(e.end); cell(tr, '長度').textContent = ((e.end - e.start) / 1000).toFixed(2); updateRow(e); } } return; }
     clearTimeout(renderT);
     renderT = setTimeout(() => { G.render(); if (document.activeElement.className !== 'eb-text' || what !== 'text-commit') buildBox(); scrollToCur(); }, 20);
   });

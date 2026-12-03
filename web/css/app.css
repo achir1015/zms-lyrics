@@ -93,6 +93,7 @@
 .wave-wrap { flex: 0 0 176px; display: flex; flex-direction: column; background: #0e1319; border-bottom: 1px solid var(--line); overflow: hidden; }
 .wave-tools { display: flex; align-items: center; gap: 4px; padding: 2px 6px; flex: none; }
 .wave-tools .hint { padding: 2px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wave-tools .mini { white-space: nowrap; flex: none; }
 .wave { flex: 1 1 0; height: 0; width: 100%; display: block; cursor: crosshair; min-height: 0; }
 .kbar { flex: none; }
 .wscroll { flex: none; height: 14px; position: relative; background: #121923; border-top: 1px solid #1d2733; cursor: pointer; touch-action: none; }
@@ -134,6 +135,8 @@
 .sgrid tr.playing td:first-child { background: var(--kara); color: #fff; }
 .sgrid .cps-hi { background: #a8342e; color: #fff; }
 .sgrid td .tg { color: #6fb8ff; }
+.sgrid select.g-style { font-size: 13px; padding: 1px 4px; max-width: 136px; background: #10151c; color: #fff; border: 1px solid var(--acc); border-radius: 4px; cursor: pointer; }
+.narrow .sgrid select.g-style { font-size: 15px; padding: 4px 6px; max-width: 40vw; }
 .sgrid td .kt { color: #ffd36e; }
 
 /* 對話框（補充） */
@@ -190,8 +193,9 @@
 .narrow .topbar { height: auto; flex-wrap: wrap; padding: 6px 8px; row-gap: 4px; padding-top: max(6px, env(safe-area-inset-top)); }
 .narrow .proj-name { flex: 1; width: auto; min-width: 0; }
 .narrow .proj-artist, .narrow .save-state, .narrow #editor .spacer { display: none; }
-.narrow .menubar { order: 10; width: 100%; margin: 0; overflow-x: auto; scrollbar-width: none; }
-.narrow .menubar > button { flex: none; padding: 6px 10px; }
+/* 選單 9 個：手機排成 5＋4 兩排，不用左右滑才找得到「檢視」「說明」 */
+.narrow .menubar { order: 10; width: 100%; margin: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; overflow: visible; }
+.narrow .menubar > button { padding: 5px 2px; white-space: nowrap; text-align: center; }
 .narrow #editor .tbtn .uname { display: none; }
 .narrow .ed-main { overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .narrow .ed-top { flex: none; flex-direction: column; min-height: 0; }
@@ -200,10 +204,31 @@
 .narrow .transport { flex-wrap: wrap; }
 .narrow .tp-time { min-width: 0; }
 .narrow .tp-seek { flex: 1 1 100%; order: 10; }
-.narrow .side { flex: none; height: 70vh; border-left: none; border-top: 1px solid var(--line); }
+/* 面板不再自己捲動（以前 70vh 的面板會把手指的滑動吃掉，整頁像凍住）：內容直接接在頁面裡，分頁標籤滑過時固定在上方 */
+.narrow .side { flex: none; height: auto; border-left: none; border-top: 1px solid var(--line); }
+.narrow .side-tabs { position: sticky; top: 0; z-index: 6; background: var(--bg2); }
+.narrow .side-tabs button { white-space: nowrap; padding: 9px 2px; font-size: 14px; }
+.narrow .side-body { position: static; }
+.narrow .side-pane { position: static; overflow: visible; }
 .narrow .fx-grid { grid-template-columns: repeat(2, 1fr); }
-.narrow .ed-bottom { flex: none; min-height: 70vh; }
-.narrow .wave-wrap { flex-basis: 150px; }
+.narrow .ed-bottom { flex: none; min-height: 0; }
+/* 波形工具列：按鈕不再被擠成直排字；說明文字（滑鼠用法）手機不顯示 */
+.narrow .wave-wrap { flex: none; height: auto; }
+.narrow .wave-tools { flex-wrap: wrap; row-gap: 4px; padding: 4px 6px; }
+.narrow .wave-tools .hint, .narrow .wave-tools .spacer { display: none; }
+.narrow .wave-tools .mini { flex: 1 1 auto; padding: 5px 6px; }
+.narrow .wave { flex: none; height: 120px; }
+.narrow .eb-text { resize: none; overflow: hidden; min-height: 48px; }
+/* 字幕格：像 Excel 凍結窗格——上下捲動時標題列固定；左右滑動時「#」和「文字」兩欄固定在左邊 */
+.narrow .grid-wrap { flex: none; max-height: 72vh; overscroll-behavior-x: contain; }
+.narrow .sgrid th.fz, .narrow .sgrid td.fz { position: sticky; z-index: 2; background: var(--bg2); }
+.narrow .sgrid th.fz { z-index: 4; background: #202a37; }
+.narrow .sgrid .c-n { left: 0; width: 34px; min-width: 34px; max-width: 34px; text-align: center; padding: 3px 2px; }
+.narrow .sgrid .c-t { left: 34px; width: 52vw; min-width: 52vw; max-width: 52vw; overflow: hidden; text-overflow: ellipsis; box-shadow: inset -2px 0 0 #3a4a60; }
+.narrow .sgrid tr.sel td.fz { background: #24405a; }
+.narrow .sgrid tr.cur td.fz { background: #2b5577; }
+.narrow .sgrid tr.cur td.c-n { box-shadow: inset 3px 0 0 var(--kara); }
+.narrow .sgrid tr.playing td.c-n { background: var(--kara); }
 .narrow .dlg { max-width: 96vw; }
 .narrow .prm { grid-template-columns: 80px 1fr 50px; }
 .narrow .home-head { flex-wrap: wrap; }
