@@ -41,17 +41,17 @@ https://github.com/user-attachments/assets/2cfa0cf0-7b31-40fe-9dcc-224c45345975
 - **AI 助理（MCP）**：`ZMSLyricsMCP.exe` 讓 Claude 等 AI 助理呼叫 `apply_effect`、`transcribe`、`preview_frame`、`export_video`… 共 22 個工具，動畫直接在程式畫面播放。
 - 雙語字幕、KTV 雙行交錯、樣式管理員、時間平移、自動前導、清除／清理標籤、選取重疊、尋找取代。
 - MariaDB 資料庫、使用者與權限（歌曲字幕製作、特效與樣式、輸出、共用歌曲、系統管理）、操作紀錄、備份還原。
-- 程式內版本更新、語音動態教學（臺灣神經語音，接近真人）。
+- 程式內版本更新、語音動態教學（真人聲：IndexTTS 照真人錄音樣本產生）。
 
 ## 平台
 
 | 平台 | 下載／使用 |
 |---|---|
-| Windows 11 | [ZMSLyrics-Setup-1.2.0.exe](https://github.com/achir1015/zms-lyrics/releases/latest)（安裝後桌面有捷徑，程式內可檢查更新） |
-| macOS（Intel／Apple 晶片） | [ZMSLyrics-1.2.0-mac.dmg](https://github.com/achir1015/zms-lyrics/releases/latest)（已簽章與公證） |
+| Windows 11 | [ZMSLyrics-Setup-1.2.1.exe](https://github.com/achir1015/zms-lyrics/releases/latest)（安裝後桌面有捷徑，程式內可檢查更新） |
+| macOS（Intel／Apple 晶片） | [ZMSLyrics-1.2.1-mac.dmg](https://github.com/achir1015/zms-lyrics/releases/latest)（已簽章與公證） |
 | 線上版（瀏覽器） | https://achir1015.github.io/zms-lyrics/ （資料只存在自己的瀏覽器；語音辨識用瀏覽器內的 Whisper；KTV 影片用即時錄製） |
 | iPhone／iPad | 線上安裝頁 https://achir1015.github.io/zms-lyrics/ios/ （限登記過的裝置；iPad 直放、橫放都可以用） |
-| Android | [ZMSLyrics-1.2.0-android.apk](https://github.com/achir1015/zms-lyrics/releases/latest) |
+| Android | [ZMSLyrics-1.2.1-android.apk](https://github.com/achir1015/zms-lyrics/releases/latest) |
 
 各平台差異：電腦版有 MariaDB 使用者權限、系統字型、FFmpeg 高畫質輸出與 MCP；線上版與手機版是單人使用、資料存在裝置裡，內建 Noto Sans TC 五種粗細，也可以匯入自己的字型檔。
 
@@ -59,6 +59,7 @@ https://github.com/user-attachments/assets/2cfa0cf0-7b31-40fe-9dcc-224c45345975
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.2.1 | 2026-12-03 | 語音動態教學全部 36 句改成**真人聲**（IndexTTS-2.5 照真人錄音樣本產生，台灣口音），不再是電腦合成的機器人聲；新增的「六個平台互傳作品」一課也有語音了。 |
 | 1.2.0 | 2026-12-03 | **六個平台互傳作品**（首頁「📡 互傳作品」、檔案選單）：任兩台之間由主動方取被動方的作品；亂數配對碼或群組碼（一個主動方、多個被動方）；進度條與已完成項目；語音教學新增一課。 |
 | 1.1.2 | 2026-12-03 | 手機（Android／iPhone）版面修正：面板不再自己捲動，整頁一路往下滑不會卡住；字幕格像 Excel 凍結窗格（標題列固定在上，「#」和「文字」固定在左，其他欄左右滑）；波形工具列按鈕不再擠成直排、波形加高；選單排成兩排，「檢視」「說明」不用左右滑才找得到；歌詞文字框依內容自動長高；滑動字幕列不會再誤選到別列。點選一列後，直接在那一列的「樣式」格就能下拉選樣式（電腦版也有；選了好幾列會一起改），手機上「樣式」欄緊接在「文字」旁邊。 |
 | 1.1.1 | 2026-12-01 | 歌名片頭的「作詞」這一行可以選擇顯示或不顯示（「字幕 → 歌名片頭」勾選；函數指令 `歌名片頭(顯示作詞=否)`），不顯示時歌名置中在畫面正中間。 |
@@ -78,7 +79,7 @@ https://github.com/user-attachments/assets/2cfa0cf0-7b31-40fe-9dcc-224c45345975
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\pip install pywebview==6.2.1 pymysql certifi faster-whisper opencc-python-reimplemented numpy edge-tts pyinstaller pillow
+.venv\Scripts\pip install pywebview==6.2.1 pymysql certifi faster-whisper opencc-python-reimplemented numpy pyinstaller pillow
 .venv\Scripts\python main.py --web 8740      # 瀏覽器開 http://127.0.0.1:8740/?k=dev
 .venv\Scripts\python main.py                 # 桌面視窗
 node tests\engine_test.js                     # 特效引擎測試（30 個特效、函數指令、格式轉換）
