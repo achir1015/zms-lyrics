@@ -166,6 +166,7 @@
   $('#btn-new').addEventListener('click', () => LY.newSong());
   $('#btn-sample').addEventListener('click', () => LY.makeSample());
   $('#btn-import-sub').addEventListener('click', () => LY.openSubFile(true));
+  $('#btn-xfer').addEventListener('click', () => LY.Xfer.dialog().catch(LY.err));
 
   // ---------------------------------------------------------------- 選檔（電腦版用系統視窗，網頁版用 <input type=file>）
   LY.pickFiles = async function (kind, multiple) {
@@ -397,6 +398,8 @@
       ['📤 輸出字幕檔…', () => LY.Export.fileDialog(), 'Ctrl+E'],
       ['🎬 輸出 KTV 影片（MP4）…', () => LY.Export.videoDialog(), '', !LY.can('OUT', 2)],
       ['🗂 輸出紀錄', () => LY.Export.history()],
+      null,
+      ['📡 互傳作品（六個平台）…', () => LY.Xfer.dialog().catch(LY.err)],
       null,
       ['◀ 回到歌曲清單', () => LY.gotoHome()],
     ]],

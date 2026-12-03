@@ -274,3 +274,46 @@
 .sl-credits { max-height: 56vh; overflow: auto; font-size: 13px; line-height: 1.7; }
 .narrow .sl-row { flex-wrap: wrap; }
 .narrow .sl-thumb { width: 96px; height: 54px; }
+
+/* 互傳作品 */
+.xf { display: flex; flex-direction: column; gap: 8px; }
+.xf-h { margin: 2px 0 4px; font-size: 16px; }
+.xf-choose { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.xf-big { background: #151c27; border: 1px solid var(--line); border-radius: 12px; padding: 16px 12px; cursor: pointer; text-align: left; color: var(--fg); display: flex; flex-direction: column; gap: 6px; }
+.xf-big:hover { border-color: var(--acc); }
+.xf-big b { font-size: 17px; }
+.xf-big small, .xf-dev small, .xf-work small { color: var(--fg2); font-weight: 400; }
+.xf-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
+.xf-code-wrap { text-align: center; margin: 6px 0; }
+.xf-code-wrap small { color: var(--fg2); }
+.xf-code { font-family: Consolas, "Noto Sans TC", monospace; font-size: 46px; font-weight: 800; letter-spacing: 8px; color: #ffd36e; background: #0d1219; border: 2px dashed #4a5a70; border-radius: 12px; padding: 8px 16px; display: inline-block; user-select: all; word-break: break-all; }
+.xf-code-inp { font-size: 26px; letter-spacing: 4px; text-align: center; font-family: Consolas, "Noto Sans TC", monospace; text-transform: uppercase; }
+.xf-status { font-weight: 600; }
+.xf-status.ok { color: var(--ok); }
+.xf-status.bad { color: #ff8a80; }
+.xf-sub { color: var(--fg2); font-size: 13px; }
+.xf-gap { height: 4px; }
+.xf-bar { height: 14px; }
+.xf-log { max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 4px; background: #0f141b; border: 1px solid var(--line); border-radius: 8px; padding: 6px; min-height: 40px; }
+.xf-row { display: flex; flex-direction: column; gap: 3px; padding: 4px 6px; border-radius: 6px; font-size: 13px; }
+.xf-log > .xf-row:not(:has(.progress)) { flex-direction: row; justify-content: space-between; gap: 10px; }
+.xf-row.on { background: rgba(43,179,217,.12); }
+.xf-row.ok .xf-st, .xf-row.ok .xf-pct { color: var(--ok); }
+.xf-row.bad .xf-st { color: #ff8a80; }
+.xf-time { color: var(--fg2); margin-right: 8px; font-family: Consolas, monospace; }
+.xf-line { display: flex; align-items: center; gap: 8px; }
+.xf-line .progress { flex: 1; }
+.xf-pct { min-width: 64px; text-align: right; font-family: Consolas, monospace; font-size: 12px; }
+.xf-name { word-break: break-all; }
+.xf-devs { display: flex; flex-direction: column; gap: 6px; }
+.xf-dev { display: grid; grid-template-columns: 36px 1fr; grid-template-rows: auto auto; column-gap: 8px; text-align: left; background: #151c27; border: 1px solid var(--line); border-radius: 10px; padding: 10px; cursor: pointer; color: var(--fg); }
+.xf-dev:hover { border-color: var(--acc); }
+.xf-dev .xf-ic { grid-row: span 2; font-size: 26px; align-self: center; }
+.xf-works { max-height: 46vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.xf-work { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #151c27; cursor: pointer; }
+.xf-work input { width: 20px; height: 20px; flex: none; }
+.xf-work .xf-ic { font-size: 20px; }
+.xf-wn { display: flex; flex-direction: column; min-width: 0; }
+.xf-all { margin: 2px 0; }
+.narrow .xf-choose { grid-template-columns: 1fr; }
+.narrow .xf-code { font-size: 36px; letter-spacing: 5px; }
