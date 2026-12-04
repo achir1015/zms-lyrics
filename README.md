@@ -48,11 +48,11 @@ https://github.com/user-attachments/assets/2cfa0cf0-7b31-40fe-9dcc-224c45345975
 
 | 平台 | 下載／使用 |
 |---|---|
-| Windows 11 | [ZMSLyrics-Setup-1.2.1.exe](https://github.com/achir1015/zms-lyrics/releases/latest)（安裝後桌面有捷徑，程式內可檢查更新） |
-| macOS（Intel／Apple 晶片） | [ZMSLyrics-1.2.1-mac.dmg](https://github.com/achir1015/zms-lyrics/releases/latest)（已簽章與公證） |
+| Windows 11 | [ZMSLyrics-Setup-1.2.2.exe](https://github.com/achir1015/zms-lyrics/releases/latest)（安裝後桌面有捷徑，程式內可檢查更新） |
+| macOS（Intel／Apple 晶片） | [ZMSLyrics-1.2.2-mac.dmg](https://github.com/achir1015/zms-lyrics/releases/latest)（已簽章與公證） |
 | 線上版（瀏覽器） | https://achir1015.github.io/zms-lyrics/ （資料只存在自己的瀏覽器；語音辨識用瀏覽器內的 Whisper；KTV 影片用即時錄製） |
 | iPhone／iPad | 線上安裝頁 https://achir1015.github.io/zms-lyrics/ios/ （限登記過的裝置；iPad 直放、橫放都可以用） |
-| Android | [ZMSLyrics-1.2.1-android.apk](https://github.com/achir1015/zms-lyrics/releases/latest) |
+| Android | [ZMSLyrics-1.2.2-android.apk](https://github.com/achir1015/zms-lyrics/releases/latest) |
 
 各平台差異：電腦版有 MariaDB 使用者權限、系統字型、FFmpeg 高畫質輸出與 MCP；線上版與手機版是單人使用、資料存在裝置裡，內建 Noto Sans TC 五種粗細，也可以匯入自己的字型檔。
 
@@ -60,6 +60,7 @@ https://github.com/user-attachments/assets/2cfa0cf0-7b31-40fe-9dcc-224c45345975
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.2.2 | 2026-12-04 | 手機、平板**點字微調**：波形下面列出這一句的每個字（大按鈕），點一個字就在波形上出現那個字的橘色區塊，用十字鍵 ▲加寬 ▼縮短 ◀▶左右移，中間紅色圓鈕完成；每按一下自動存檔，直接點下一個字也會先存好。另有上一個字／下一個字、播放這個字、播放這一句。 |
 | 1.2.1 | 2026-12-03 | 語音動態教學全部 36 句改成**真人聲**（IndexTTS-2.5 照真人錄音樣本產生，台灣口音），不再是電腦合成的機器人聲；新增的「六個平台互傳作品」一課也有語音了。 |
 | 1.2.0 | 2026-12-03 | **六個平台互傳作品**（首頁「📡 互傳作品」、檔案選單）：任兩台之間由主動方取被動方的作品；亂數配對碼或群組碼（一個主動方、多個被動方）；進度條與已完成項目；語音教學新增一課。 |
 | 1.1.2 | 2026-12-03 | 手機（Android／iPhone）版面修正：面板不再自己捲動，整頁一路往下滑不會卡住；字幕格像 Excel 凍結窗格（標題列固定在上，「#」和「文字」固定在左，其他欄左右滑）；波形工具列按鈕不再擠成直排、波形加高；選單排成兩排，「檢視」「說明」不用左右滑才找得到；歌詞文字框依內容自動長高；滑動字幕列不會再誤選到別列。點選一列後，直接在那一列的「樣式」格就能下拉選樣式（電腦版也有；選了好幾列會一起改），手機上「樣式」欄緊接在「文字」旁邊。 |

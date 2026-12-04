@@ -108,6 +108,31 @@
 .kdiv { position: absolute; top: 0; bottom: 0; width: 9px; margin-left: -4px; cursor: ew-resize; z-index: 2; }
 .kdiv::after { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 1px; background: #ffd36e; }
 .kdiv:hover::after { width: 3px; left: 3px; }
+.kseg.ksel { background: rgba(255,140,26,.55); border-color: #ffb35c; }
+/* 觸控逐字微調：字按鈕列＋十字鍵 */
+.ktouch { flex: none; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; background: #121923; border-top: 1px solid var(--line); }
+.ktouch:empty { display: none; }
+.ktouch .kt-lab { font-size: 12px; color: var(--fg2); margin-right: 2px; }
+.kchip { flex: none; min-width: 44px; height: 42px; padding: 0 8px; font-size: 20px; font-weight: 700; border-radius: 9px; border: 1px solid rgba(255,79,154,.6); background: rgba(255,79,154,.14); color: var(--fg); touch-action: manipulation; font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; }
+.kchip.on { background: #ff8c1a; border-color: #ffc27a; color: #1a1206; }
+.kpad { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 70; background: rgba(18,25,35,.97); border: 1px solid #3c4d62; border-radius: 18px; padding: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.55); user-select: none; -webkit-user-select: none; touch-action: none; }
+.kpad.left { right: auto; left: 12px; }
+.kp-info { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--fg2); margin: 0 2px 7px; }
+.kp-info .kp-ch { font-size: 22px; font-weight: 800; color: #ffb35c; }
+.kp-info .kp-side { margin-left: auto; background: #243041; border: 1px solid #44566c; border-radius: 8px; color: #fff; padding: 3px 9px; font-size: 15px; }
+.kp-grid { display: grid; grid-template-columns: repeat(3, 62px); grid-template-rows: repeat(3, 62px); gap: 7px; }
+.kp-b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; border: 1px solid #4a5d74; background: #2b3849; color: #fff; touch-action: none; padding: 0; }
+.kp-b b { font-size: 24px; line-height: 1; }
+.kp-b small { font-size: 11px; color: #b8c6d8; }
+.kp-b.kp-s { background: #1c2533; }
+.kp-b.kp-s b { font-size: 17px; }
+.kp-b.kp-ok { background: #e3243b; border: 3px solid #ff8a98; border-radius: 50%; box-shadow: 0 0 0 4px rgba(227,36,59,.25); }
+.kp-b.kp-ok small { color: #fff; }
+.kp-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 7px; }
+.kp-b.kp-n { height: 46px; flex-direction: row; background: #34405a; border-color: #5a6c8a; }
+.kp-b.kp-n b { font-size: 16px; }
+.kp-line { display: block; width: 100%; margin-top: 7px; height: 46px; border-radius: 12px; border: 1px solid #2f8fb3; background: #17607d; color: #fff; font-size: 15px; font-weight: 700; touch-action: manipulation; }
+.kp-b.down { filter: brightness(1.45); transform: scale(.95); }
 
 /* 下方：編輯框與字幕格 */
 .ed-bottom { flex: 1; display: flex; flex-direction: column; min-height: 0; }

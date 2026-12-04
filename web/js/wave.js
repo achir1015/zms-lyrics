@@ -9,6 +9,7 @@
   const ctx = cv.getContext('2d');
   let audio = null;            // { sr, data:Float32Array, dur(ms), mip:[{min,max}] }
   let source = 'mix', specGain = 1;      // 波形來源：mix＝原音、vocal＝AI 分離的純人聲；頻譜亮度
+  let ks = null, chipKey = '';      // 觸控逐字微調：正在調的字 { id, i, … }；字按鈕列的內容（沒變就不重建）
   let view = { start: 0, msPerPx: 12 }, spectrum = false, follow = true, drag = null, hoverX = -1, onsetCache = null, specCache = null;
   const css = () => ({ w: cv.clientWidth, h: cv.clientHeight });
 
@@ -176,6 +177,17 @@
         ctx.fillStyle = '#ffd36e';
         t += sy[i].dur;
       }
+      // 觸控逐字微調中的字：橘色區塊（看得出寬度）
+      if (ks && ks.id === cur.id && sy[ks.i]) {
+        let a = cur.start;
+        for (let k = 0; k < ks.i; k++) a += sy[k].dur;
+        const xa = t2x(a), xb = t2x(a + sy[ks.i].dur);
+        ctx.fillStyle = 'rgba(255,140,26,0.30)'; ctx.fillRect(xa, 14, Math.max(2, xb - xa), hh - 14);
+        ctx.fillStyle = '#ff8c1a'; ctx.fillRect(xa - 1, 14, 3, hh - 14); ctx.fillRect(xb - 1, 14, 3, hh - 14);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 18px "Microsoft JhengHei", "Noto Sans TC"';
+        ctx.fillText(sy[ks.i].stripped.trim().slice(0, 4), xa + 4, hh - 10);
+        ctx.font = 'bold 13px "Microsoft JhengHei", "Noto Sans TC"';
+      }
       // 開始（紅）與結束（藍）
       ctx.fillStyle = '#ff4f6a'; ctx.fillRect(x0 - 1, 14, 3, hh - 14);
       ctx.fillStyle = '#4fa8ff'; ctx.fillRect(x1 - 1, 14, 3, hh - 14);
@@ -222,6 +234,7 @@
   function drawKbar() {
     kbar.innerHTML = '';
     const cur = LY.curEv();
+    renderChips(cur);
     if (!cur || !LY.isLyric(cur)) return;
     const sy = K.parseSyls(cur);
     if (!sy.length || !A.hasKaraoke(cur.text)) {
@@ -231,8 +244,8 @@
     let t = cur.start;
     sy.forEach((s, i) => {
       const x0 = t2x(t), x1 = t2x(t + s.dur);
-      const seg = h('div', { class: 'kseg', style: { left: x0 + 'px', width: Math.max(2, x1 - x0) + 'px' }, title: s.stripped + '　' + (s.dur / 1000).toFixed(2) + ' 秒（點一下播放，右鍵更多）',
-        onclick: ((a, b) => () => LY.Preview.play(a, b))(t, t + s.dur),
+      const seg = h('div', { class: 'kseg' + (ks && ks.id === cur.id && ks.i === i ? ' ksel' : ''), style: { left: x0 + 'px', width: Math.max(2, x1 - x0) + 'px' }, title: s.stripped + '　' + (s.dur / 1000).toFixed(2) + ' 秒（點一下播放，右鍵更多）',
+        onclick: ((a, b, k) => () => { if (touchUI() && s.stripped.trim()) begin(k); LY.Preview.play(a, b); })(t, t + s.dur, i),
         oncontextmenu: (e) => { e.preventDefault(); sylMenu(e, cur, i); } }, s.stripped.trim());
       kbar.append(seg);
       if (i > 0) {
@@ -252,6 +265,198 @@
       ['✏ 修改這個音節的文字…', async () => { const v = await LY.prompt('音節文字', sy[i].text); if (v !== null && v !== undefined) LY.edit(() => { sy[i].text = v; K.setSyllables(ev, sy); }, 'kara'); }],
       ['⚖ 這句平均分配時間', () => LY.edit(() => { ev.text = A.strip(ev.text); K.autoSplit(ev, 'char'); }, 'kara')],
     ]);
+  }
+
+  // ------------------------------------------------------------ 觸控逐字微調（手機、平板：手指點不準黃色分隔線）
+  // 波形下面列出這一句的每個字（大按鈕）→ 點一個字，波形上出現那個字的橘色區塊（看得出寬度），
+  // 右下角出現十字鍵：▲ 加寬、▼ 縮短（都是動右邊界）、◀ ▶ 整塊左右移；中間紅色圓鈕＝完成。
+  // 每按一下就改到字幕裡、馬上存檔；編輯到一半直接點下一個字，前一個字自動存好、立刻換成編輯新的字。
+  function touchUI() {
+    return (window.matchMedia && matchMedia('(pointer: coarse)').matches) || document.documentElement.classList.contains('narrow');
+  }
+  W.touchUI = touchUI;
+  const krow = h('div', { class: 'ktouch', id: 'ktouch' });
+  kbar.after(krow);
+  function renderChips(cur) {
+    const on = touchUI() && cur && LY.isLyric(cur) && A.hasKaraoke(cur.text) && S.proj && S.proj.editable;
+    const key = on ? cur.id + '|' + cur.text + '|' + (ks && ks.id === cur.id ? ks.i : -1) : '';
+    if (key === chipKey) return;              // 播放中每一格都會重畫，按鈕不重建才不會吃掉手指的點擊
+    chipKey = key;
+    krow.innerHTML = '';
+    if (!on) return;
+    krow.append(h('span', { class: 'kt-lab' }, '點字微調'));
+    K.parseSyls(cur).forEach((s, i) => {
+      const txt = s.stripped.trim();
+      if (!txt) return;                          // 句首的空白音節不列出來
+      const b = h('button', { class: 'kchip' + (ks && ks.id === cur.id && ks.i === i ? ' on' : ''), title: txt + '　' + (s.dur / 1000).toFixed(2) + ' 秒' }, txt);
+      b.addEventListener('click', () => begin(i));
+      krow.append(b);
+    });
+  }
+
+  let stepMs = 50;                               // 每按一下改多少（可切換 0.01／0.05／0.1 秒）
+  let padSide = localStorage.getItem('ly_kpad_side') || 'right';
+  const pad = h('div', { class: 'kpad', id: 'kpad', style: { display: 'none' } });
+  document.body.append(pad);
+  const info = h('div', { class: 'kp-info' });
+  const grid = h('div', { class: 'kp-grid' });
+  const lineBtn = h('button', { class: 'kp-line', type: 'button' }, '▶ 播放這一句（檢查對得準不準）');
+  const navRow = h('div', { class: 'kp-nav' },
+    key('kp-n', '◀ 上一個字', '', () => nav(-1)),
+    key('kp-n', '下一個字 ▶', '', () => nav(1)));
+  pad.append(info, grid, navRow, lineBtn);
+  // 上一個字／下一個字（字被前面的區塊蓋住、很難點的時候用）；到句尾就跳到下一句的第一個字
+  function nav(dir) {
+    const ev = ks && LY.ev(ks.id);
+    if (!ev) return;
+    const ok = (e, k) => { const sy = K.parseSyls(e); return sy[k] && sy[k].stripped.trim(); };
+    let i = ks.i + dir;
+    const n = K.parseSyls(ev).length;
+    while (i >= 0 && i < n && !ok(ev, i)) i += dir;
+    if (i >= 0 && i < n) return begin(i);
+    const ls = LY.lyricLines().filter((e) => A.hasKaraoke(e.text));
+    const e2 = ls[ls.findIndex((e) => e.id === ev.id) + dir];
+    if (!e2) { if (navigator.vibrate) navigator.vibrate(30); LY.toast(dir > 0 ? '已經是最後一個字' : '已經是第一個字'); return; }
+    commit();
+    const sy2 = K.parseSyls(e2);
+    let j = dir > 0 ? 0 : sy2.length - 1;
+    while (j >= 0 && j < sy2.length && !ok(e2, j)) j += dir;
+    ks = null;
+    LY.select(e2.id);
+    if (j >= 0 && j < sy2.length) begin(j);
+  }
+  function key(cls, label, sub, fn, repeat) {
+    const b = h('button', { class: 'kp-b ' + cls, type: 'button' }, h('b', {}, label), sub ? h('small', {}, sub) : null);
+    let tmr = null;
+    const stop = () => { clearTimeout(tmr); clearInterval(tmr); tmr = null; b.classList.remove('down'); };
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      b.classList.add('down');
+      fn();
+      if (repeat) tmr = setTimeout(() => { tmr = setInterval(fn, 90); }, 420);    // 按住不放＝連續調整
+    });
+    b.addEventListener('pointerup', stop); b.addEventListener('pointercancel', stop); b.addEventListener('pointerleave', stop);
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    return b;
+  }
+  const stepBtn = key('kp-s', '0.05', '秒／下', () => { stepMs = stepMs === 50 ? 100 : stepMs === 100 ? 10 : 50; stepBtn.firstChild.textContent = (stepMs / 1000).toFixed(2); });
+  grid.append(
+    key('kp-s', '▶', '播放', () => playSel(0)),
+    key('kp-a', '▲', '加寬', () => op('wide'), true),
+    key('kp-s', '▶▶', '連前後', () => playSel(1)),
+    key('kp-a', '◀', '左移', () => op('left'), true),
+    key('kp-ok', '●', '完成', () => finish()),
+    key('kp-a', '▶', '右移', () => op('right'), true),
+    key('kp-s', '↶', '還原', () => revert()),
+    key('kp-a', '▼', '縮短', () => op('narrow'), true),
+    stepBtn);
+
+  lineBtn.addEventListener('click', () => {
+    const si = selInfo();
+    if (!si) return;
+    if (LY.Preview.playing()) { LY.Preview.pause(); return; }
+    LY.Preview.play(si.ev.start, Math.max(si.ev.end, W.lineEnd(si.ev)));
+  });
+  function selInfo() {
+    const ev = ks && LY.ev(ks.id);
+    if (!ev) return null;
+    const sy = K.parseSyls(ev);
+    if (!sy[ks.i]) return null;
+    let a = ev.start;
+    for (let k = 0; k < ks.i; k++) a += sy[k].dur;
+    return { ev, sy, a, b: a + sy[ks.i].dur };
+  }
+  function showPad() {
+    const si = selInfo();
+    pad.style.display = si ? '' : 'none';
+    pad.classList.toggle('left', padSide === 'left');
+    if (!si) return;
+    info.innerHTML = '';
+    info.append(h('span', { class: 'kp-ch' }, si.sy[ks.i].stripped.trim()),
+      h('span', {}, '開始 ' + A.fmtShort(si.a) + '　長 ' + ((si.b - si.a) / 1000).toFixed(2) + ' 秒'),
+      h('button', { class: 'kp-side', type: 'button', title: '十字鍵換到另一邊', onclick: () => { padSide = padSide === 'left' ? 'right' : 'left'; localStorage.setItem('ly_kpad_side', padSide); showPad(); } }, '⇆'));
+  }
+  // 把選到的字放大到波形中間（手機上一個字常常只有幾個像素寬）
+  function zoomToSel(force) {
+    const si = selInfo();
+    if (!si) return;
+    const { w } = css();
+    if (!w) return;
+    const xa = t2x(si.a), xb = t2x(si.b);
+    if (force || xb - xa < 36) view.msPerPx = Math.max(0.5, Math.min(400, Math.max(1500, (si.b - si.a) * 6) / w));
+    if (force || t2x(si.a) < 8 || t2x(si.b) > w - 8) view.start = Math.max(0, (si.a + si.b) / 2 - w * view.msPerPx / 2);
+    specCache = null;
+  }
+  function begin(i) {
+    const ev = LY.curEv();
+    if (!ev || !S.proj || !S.proj.editable) return;
+    if (ks && ks.id === ev.id && ks.i === i) { showPad(); return; }
+    if (ks) commit();                            // 編輯到一半點了下一個字：前一個字先存好
+    ks = { id: ev.id, i, orig: JSON.stringify(S.doc), dirty: false, t: null };
+    zoomToSel(true);
+    showPad();
+    draw();
+  }
+  W.touchEdit = begin;
+  function commit() {
+    if (!ks) return;
+    clearTimeout(ks.t);
+    if (ks.dirty) { ks.dirty = false; LY.changed('timing'); clearTimeout(LY._saveT); LY.saveNow(); }
+  }
+  function finish() {
+    if (!ks) return;
+    commit();
+    ks = null;
+    showPad();
+    draw();
+  }
+  W.touchFinish = finish;
+  function revert() {
+    const si = selInfo();
+    if (!si || !ks.origSyl) return;
+    const ev = si.ev, o = ks.origSyl;
+    ev.start = o.start; ev.end = o.end; ev.text = o.text;
+    afterOp();
+  }
+  function playSel(around) {
+    const si = selInfo();
+    if (!si) return;
+    if (!around) return LY.Preview.play(si.a, si.b);
+    const pre = ks.i > 0 ? si.sy[ks.i - 1].dur : 300, post = si.sy[ks.i + 1] ? si.sy[ks.i + 1].dur : 300;
+    LY.Preview.play(Math.max(0, si.a - pre), si.b + post);
+  }
+  // 依界線來改：b[k]＝第 k 個字的開始，b[n]＝最後一個字的結束
+  function op(kind) {
+    const si = selInfo();
+    if (!si) return;
+    const { ev, sy } = si, i = ks.i, n = sy.length;
+    const b = [ev.start];
+    for (const s of sy) b.push(b[b.length - 1] + s.dur);
+    const minW = (k) => (sy[k] && sy[k].stripped.trim() ? 10 : 0);     // 空白音節可以縮到 0
+    let d = 0;
+    if (kind === 'wide') d = i + 1 < n ? Math.min(stepMs, b[i + 2] - minW(i + 1) - b[i + 1]) : stepMs;
+    else if (kind === 'narrow') d = -Math.min(stepMs, b[i + 1] - b[i] - minW(i));
+    else if (kind === 'left') d = -Math.min(stepMs, i > 0 ? b[i] - minW(i - 1) - b[i - 1] : b[0]);
+    else if (kind === 'right') d = i + 1 < n ? Math.min(stepMs, b[i + 2] - minW(i + 1) - b[i + 1]) : stepMs;
+    if (d === 0) { if (navigator.vibrate) navigator.vibrate(30); return; }
+    if (!ks.origSyl) ks.origSyl = { start: ev.start, end: ev.end, text: ev.text };
+    if (!ks.dirty && !ks.pushed) { S.undo.push(ks.orig); if (S.undo.length > 80) S.undo.shift(); S.redo = []; ks.pushed = true; }
+    if (kind === 'left' || kind === 'right') b[i] += d;
+    b[i + 1] += d;
+    ev.start = b[0];
+    for (let k = 0; k < n; k++) sy[k].dur = b[k + 1] - b[k];
+    if (b[n] > ev.end) ev.end = b[n];          // 最後一個字超出句尾：句尾跟著延長
+    K.setSyllables(ev, sy);
+    afterOp();
+  }
+  function afterOp() {
+    ks.dirty = true;
+    LY.emit('doc', 'drag');
+    zoomToSel(false);
+    showPad();
+    draw();
+    clearTimeout(ks.t);
+    ks.t = setTimeout(commit, 800);            // 停手 0.8 秒就存檔（不用等按完成）
   }
 
   // ------------------------------------------------------------ 捲軸（波形下方）：拖曳滑塊左右移動、點空白處跳一頁
@@ -378,6 +583,11 @@
     if (e.detail === 2) { LY.Preview.seek(t); LY.Preview.play(t); return; }
     const offY = e.offsetY;
     startPan(e, () => {
+      if (touchUI() && cur && LY.isLyric(cur) && A.hasKaraoke(cur.text) && t >= cur.start && t <= cur.end) {
+        const sy = K.parseSyls(cur);
+        let a = cur.start;
+        for (let i = 0; i < sy.length; i++) { if (t < a + sy[i].dur && sy[i].stripped.trim()) { begin(i); break; } a += sy[i].dur; }
+      }
       const hit = LY.lyricLines().find((l) => t >= l.start && t <= l.end && (!cur || l.id !== cur.id));
       if (hit && offY > 14 && !(cur && t >= cur.start && t <= cur.end)) LY.select(hit.id);
       LY.Preview.seek(t);
@@ -540,6 +750,10 @@
   LY.on('open', (p) => { view = { start: 0, msPerPx: 12 }; source = 'mix'; W.syncSourceButton(); loadAudio(p.audio || p.media); });
   LY.on('vocal', () => W.syncSourceButton());
   LY.on('close', () => { audio = null; });
+  LY.on('cur', () => { if (ks && ks.id !== S.cur) finish(); });
+  LY.on('close', () => finish());
+  LY.on('doc', (what) => { if (ks && (what === 'undo' || !LY.ev(ks.id) || !K.parseSyls(LY.ev(ks.id))[ks.i])) { clearTimeout(ks.t); ks = null; showPad(); } });
+  LY.on('resize', () => { chipKey = ''; draw(); });
   LY.on('cur', () => { const e = LY.curEv(); const { w } = css(); if (e && (t2x(e.start) < 0 || t2x(e.end) > w)) W.focusCurrent(); else draw(); });
   LY.on('doc', () => draw());
   LY.on('resize', () => { specCache = null; draw(); });
