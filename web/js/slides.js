@@ -1,7 +1,7 @@
 /* 段落風景照片：內建圖庫（台灣著名風景區 60 張），依歌曲段落自動配一張（同一首歌不重複），
  * 照片以 Ken Burns 動態（慢慢推近、拉遠、平移）出現，段落與段落之間有轉場動畫。
  * 預覽、線上版／手機版錄影都用這裡的 Canvas 繪製；電腦版輸出由 ly/slides.py 用同一套規則逐格畫（PIL＋numpy），兩邊看起來一樣。
- * 資料：doc.slides = { seed, trans, motion, td, paras:[{ first:行id 或 at:毫秒, photo, trans, motion }] }；啟用＝doc.preview.bg === 'slides'。
+ * 資料：doc.slides = { seed, trans, motion, td, per（每幾句換一張，0＝只依段落）, paras:[{ first:行id 或 at:毫秒, photo, trans, motion }] }；啟用＝doc.preview.bg === 'slides'。
  * 段落的時間每次都從目前的字幕算（改了歌詞時間，照片會跟著走）。 */
 (function () {
   const LY = window.LY;
@@ -51,19 +51,21 @@
   function shuffle(arr, rnd) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
   // ------------------------------------------------------------ 分段
-  // 主要樣式的歌詞行，依時間排；句與句之間空了 2.5 秒以上（間奏、換段）＝新段落；一段最多 8 句，唱滿 4 句後遇到 1.2 秒以上的空檔也換段。
+  // 主要樣式的歌詞行，依時間排；句與句之間空了 2.5 秒以上（間奏、換段）＝新段落；
+  // per＝每幾句換一張照片（預設 2：40 句的歌約 20 張）；per＝0 是舊規則：一段最多 8 句，唱滿 4 句後遇到 1.2 秒以上的空檔也換段。
   const sungEnd = (e) => { if (!A.hasKaraoke(e.text)) return e.end; let t = e.start; for (const s of LY.Kara.parseSyls(e)) t += s.dur; return Math.max(t, e.start); };   // 卡拉OK動畫完成的時間
   function lines(doc) {
     const st = LY.FX.mainStyle(doc);
     return doc.events.filter((e) => LY.isLyric(e) && e.style === st && A.strip(e.text).trim()).sort((a, b) => a.start - b.start);
   }
-  SL.segment = function (doc) {
+  SL.PER = [['1', '每 1 句'], ['2', '每 2 句'], ['3', '每 3 句'], ['4', '每 4 句'], ['6', '每 6 句'], ['0', '只依段落（停頓較久處）']];
+  SL.segment = function (doc, per) {
     const ls = lines(doc), groups = [];
     let cur = null;
     for (let i = 0; i < ls.length; i++) {
       const e = ls[i], gap = i ? e.start - sungEnd(ls[i - 1]) : Infinity;
       const len = cur ? cur.length : 0, span = cur ? e.start - cur[0].start : 0;
-      if (!cur || gap >= 2500 || len >= 8 || (len >= 4 && gap >= 1200 && span >= 15000)) { cur = []; groups.push(cur); }
+      if (!cur || gap >= 2500 || (per ? len >= per : (len >= 8 || (len >= 4 && gap >= 1200 && span >= 15000)))) { cur = []; groups.push(cur); }
       cur.push(e);
     }
     return groups;
@@ -77,24 +79,30 @@
     const seed = opt.reseed || !old.seed ? (Math.random() * 1e9) | 0 : old.seed;
     const trans = opt.trans || old.trans || 'random', motion = opt.motion || old.motion || 'random';
     const td = opt.td || old.td || 1200;
+    const per = opt.per !== undefined ? +opt.per : (old.per !== undefined ? +old.per : 2);
     const rnd = rng(seed);
-    const groups = SL.segment(S.doc);
+    const groups = SL.segment(S.doc, per);
     let paras;
     if (groups.length) paras = groups.map((gr) => ({ first: gr[0].id }));
     else {                                       // 還沒有歌詞：每 20 秒換一張
       const dur = (S.proj && S.proj.duration ? S.proj.duration * 1000 : 0) || 60000;
       paras = []; for (let t = 0; t < dur - 5000; t += 20000) paras.push({ at: t });
     }
+    // keep：重新分段時，開頭同一句的段落保留原本挑好的照片、轉場、動畫
+    const kept = new Map(), used = new Set();
+    if (opt.keep && old.paras) for (const o of old.paras) if (o.first && !kept.has(o.first)) kept.set(o.first, o);
+    for (const p of paras) { const o = p.first && kept.get(p.first); if (o && !used.has(o.photo)) { p.photo = o.photo; p.trans = o.trans; p.motion = o.motion; p.kept = true; used.add(o.photo); } }
     // 照片：整個圖庫洗牌後依序取（不重複）；段落比照片多時再洗一輪，並避開和前一張相同
-    let deck = [], prev = null;
+    let deck = [], prev = null, round = 0;
     for (const p of paras) {
-      if (!deck.length) { deck = shuffle(g.photos.map((x) => x.id), rnd); if (deck[0] === prev && deck.length > 1) deck.push(deck.shift()); }
+      if (p.kept) { delete p.kept; prev = p.photo; continue; }
+      if (!deck.length) { deck = shuffle(g.photos.map((x) => x.id).filter((x) => round || !used.has(x)), rnd); round++; if (deck[0] === prev && deck.length > 1) deck.push(deck.shift()); }
       p.photo = deck.shift(); prev = p.photo;
       let tr = trans === 'random' ? TRANS_IDS[Math.floor(rnd() * TRANS_IDS.length)] : trans;
       p.trans = tr;
       p.motion = motion === 'random' ? MOTION_IDS[Math.floor(rnd() * MOTION_IDS.length)] : motion;
     }
-    return { seed, trans, motion, td, paras };
+    return { seed, trans, motion, td, per, paras };
   };
   SL.enabled = () => !!(S.doc && S.doc.preview && S.doc.preview.bg === 'slides' && S.doc.slides && S.doc.slides.paras && S.doc.slides.paras.length);
 
@@ -107,7 +115,8 @@
     const td = sd.td || 1200;
     const ls = lines(doc), idx = new Map(ls.map((e, i) => [e.id, i]));
     const out = [];
-    for (const p of sd.paras) {
+    for (let pi = 0; pi < sd.paras.length; pi++) {
+      const p = sd.paras[pi];
       let a;
       if (p.at !== undefined) a = p.at;
       else {
@@ -118,7 +127,7 @@
         a = Math.max(prevEnd + td * 0.8, first.start - 300);
         a = Math.min(a, first.start + td);                 // 空檔太短：轉場稍微壓到這段開頭
       }
-      out.push({ a: Math.max(0, Math.round(a)), photo: p.photo, trans: p.trans || 'fade', motion: p.motion || 'in' });
+      out.push({ a: Math.max(0, Math.round(a)), photo: p.photo, trans: p.trans || 'fade', motion: p.motion || 'in', pi });
     }
     out.sort((x, y) => x.a - y.a);
     if (out.length) out[0].a = Math.min(out[0].a, td);      // 第一張：歌曲一開始就淡入
@@ -260,7 +269,15 @@
     return cv;
   }
   SL.redraw = () => { lastKey = ''; ver++; };
+  let qbtn = null;
   function tick() {
+    if (!qbtn && document.getElementById('pv-stage')) {
+      qbtn = h('button', { class: 'pv-slbtn', id: 'pv-slbtn', type: 'button', title: '編輯目前這一段的風景照片、動畫和轉場', style: { display: 'none' } }, '🖼 這段照片');
+      ['mousedown', 'pointerdown', 'dblclick'].forEach((n) => qbtn.addEventListener(n, (e) => e.stopPropagation()));
+      qbtn.addEventListener('click', (e) => { e.stopPropagation(); SL.quick(); });
+      document.getElementById('pv-stage').append(qbtn);
+    }
+    if (qbtn) qbtn.style.display = SL.enabled() && S.proj && S.proj.editable ? '' : 'none';
     if (SL.enabled() && S.proj) {
       const c = ensureCanvas(), bg = document.getElementById('pv-bg');
       c.style.display = '';
@@ -309,6 +326,11 @@
     const trans = LY.selectEl(['random', '每段隨機'], ...SL.TRANS, sd.trans || 'random', () => 0);
     const motion = LY.selectEl(['random', '每段隨機'], ...SL.MOTIONS, sd.motion || 'random', () => 0);
     const td = LY.selectEl(['800', '0.8 秒（快）'], ['1200', '1.2 秒'], ['1800', '1.8 秒'], ['2500', '2.5 秒（慢）'], String(sd.td || 1200), () => 0);
+    const per = LY.selectEl(...SL.PER, String(sd.per !== undefined ? sd.per : 2), async (v) => {
+      const n = await SL.build({ per: +v, keep: true, trans: trans.value, motion: motion.value, td: +td.value });
+      LY.edit(() => { S.doc.slides = n; Object.assign(sd, n); }, 'slides'); draw();
+      LY.toast('改成' + (SL.PER.find((x) => x[0] === v) || ['', ''])[1] + '換一張：共 ' + n.paras.length + ' 張照片', 'ok');
+    });
     const list = h('div', { class: 'sl-list' });
     const draw = () => {
       list.innerHTML = '';
@@ -328,7 +350,8 @@
           h('div', { class: 'sl-btns' },
             h('button', { class: 'mini', onclick: () => { change(i, null); } }, '🎲 換一張'),
             h('button', { class: 'mini', onclick: () => pick(i) }, '🖼 選照片…'),
-            LY.selectEl(...SL.TRANS, p.trans || 'fade', (v) => { LY.edit(() => { p.trans = v; }, 'slides'); }))));
+            LY.selectEl(...SL.TRANS, p.trans || 'fade', (v) => { LY.edit(() => { p.trans = v; }, 'slides'); }),
+            LY.selectEl(...SL.MOTIONS, p.motion || 'in', (v) => { LY.edit(() => { p.motion = v; }, 'slides'); }))));
       });
     };
     const used = () => new Set(sd.paras.map((p) => p.photo));
@@ -351,9 +374,10 @@
       h('p', { class: 'hint', style: { padding: 0 } }, '依歌曲段落（句與句之間停比較久的地方）自動換一張台灣風景照片，同一首歌不重複；照片會慢慢推近或平移，段落之間有轉場動畫。預覽和輸出 KTV 影片都會用。'),
       h('label', { class: 'inline' }, on, ' 使用段落風景照片當背景'),
       h('div', { class: 'fld' }, '轉場　', trans, '　時間　', td, '　照片動態　', motion),
+      h('div', { class: 'fld' }, '換照片　', per, h('span', { class: 'hint', style: { padding: '0 0 0 8px' } }, '（重新分段時，原本挑好的照片會保留）')),
       h('div', { class: 'row', style: { gap: '6px', margin: '6px 0' } },
-        h('button', { class: 'btn sm', onclick: async () => { const n = await SL.build({ reseed: true, trans: trans.value, motion: motion.value, td: +td.value }); LY.edit(() => { S.doc.slides = n; Object.assign(sd, n); }, 'slides'); draw(); } }, '🎲 全部重新隨機挑選'),
-        h('button', { class: 'btn sm', onclick: async () => { const n = await SL.build({ trans: trans.value, motion: motion.value, td: +td.value }); LY.edit(() => { S.doc.slides = n; Object.assign(sd, n); }, 'slides'); draw(); } }, '↻ 依目前歌詞重新分段'),
+        h('button', { class: 'btn sm', onclick: async () => { const n = await SL.build({ reseed: true, per: +per.value, trans: trans.value, motion: motion.value, td: +td.value }); LY.edit(() => { S.doc.slides = n; Object.assign(sd, n); }, 'slides'); draw(); } }, '🎲 全部重新隨機挑選'),
+        h('button', { class: 'btn sm', onclick: async () => { const n = await SL.build({ per: +per.value, trans: trans.value, motion: motion.value, td: +td.value }); LY.edit(() => { S.doc.slides = n; Object.assign(sd, n); }, 'slides'); draw(); } }, '↻ 依目前歌詞重新分段'),
         h('button', { class: 'btn sm', onclick: () => SL.credits() }, 'ⓒ 照片來源與授權')),
       list),
     buttons: [{ label: '關閉', value: false }, { label: '套用', primary: true, value: true }] });
@@ -367,6 +391,102 @@
     SL.redraw();
     if (on.checked) LY.toast('已套用段落風景照片（' + sd.paras.length + ' 段）。按 ▶ 播放看看。', 'ok');
   };
+  // ------------------------------------------------------------ 預覽上的「🖼 這段照片」：臨時改目前這一段的照片、動畫、轉場（不用開完整設定）
+  // 小面板不擋住預覽：每改一項馬上套用、預覽跳到這一段給你看；◀ ▶ 換上一段／下一段。
+  let qp = null, qi = -1;
+  const paraAt = (t) => {
+    const tl = SL.timeline(S.doc, S.proj ? S.proj.duration * 1000 : 0);
+    let k = 0;
+    while (k + 1 < tl.length && t >= tl[k + 1].a - tl.td) k++;
+    return { tl, k };
+  };
+  SL.pickPhoto = async function (pi) {
+    const g = await SL.gallery(), sd = S.doc.slides;
+    const u = new Set(sd.paras.map((p) => p.photo));
+    let chosen = null;
+    const grid = h('div', { class: 'sl-grid' }, g.photos.map((p) => h('div', { class: 'sl-cell' + (u.has(p.id) ? ' used' : '') + (p.id === sd.paras[pi].photo ? ' on' : ''), onclick: (ev) => { chosen = p.id; grid.querySelectorAll('.sl-cell').forEach((c) => c.classList.remove('on')); ev.currentTarget.classList.add('on'); } },
+      h('img', { src: SL.thumbURL(p.id), loading: 'lazy' }), h('span', {}, p.name))));
+    const ok = await LY.dialog({ title: '從圖庫選照片（第 ' + (pi + 1) + ' 段）', width: '820px', body: h('div', {}, h('p', { class: 'hint', style: { padding: 0 } }, '灰色的照片已經用在別的段落。'), grid),
+      buttons: [{ label: '取消', value: false }, { label: '使用這張', primary: true, value: true }] });
+    return ok && chosen ? chosen : null;
+  };
+  function randomFree() {
+    const sd = S.doc.slides, u = new Set(sd.paras.map((p) => p.photo));
+    const all = gal.photos.map((x) => x.id), free = all.filter((x) => !u.has(x)), pool = free.length ? free : all;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  SL.quick = async function (k) {
+    if (!SL.enabled()) return;
+    await SL.gallery();
+    const st = paraAt(LY.Preview.time());
+    if (!st.tl.length) return;
+    qi = k === undefined ? st.k : Math.max(0, Math.min(st.tl.length - 1, k));
+    if (!qp) {
+      qp = h('div', { class: 'sl-quick', id: 'sl-quick' });
+      document.body.append(qp);
+    }
+    renderQuick(true);
+  };
+  SL.quickClose = () => { if (qp) { qp.remove(); qp = null; } };
+  function placeQuick() {
+    const r = LY.rect(document.getElementById('pv-stage'));
+    const narrow = document.documentElement.classList.contains('narrow');
+    const w = Math.min(narrow ? window.innerWidth - 16 : 440, Math.max(320, r.width));
+    Object.assign(qp.style, narrow
+      ? { left: '8px', right: '8px', width: 'auto', top: Math.min(window.innerHeight - 330, Math.max(8, r.bottom + 6)) + 'px' }
+      : { left: Math.max(8, Math.min(window.innerWidth - w - 8, r.left + 8)) + 'px', width: w + 'px', top: Math.max(8, r.bottom - 8) + 'px', right: 'auto' });
+  }
+  function renderQuick(seek) {
+    const sd = S.doc && S.doc.slides;
+    const tl = SL.timeline(S.doc, S.proj ? S.proj.duration * 1000 : 0);
+    if (!qp || !sd || !tl.length) return SL.quickClose();
+    qi = Math.max(0, Math.min(tl.length - 1, qi));
+    const it = tl[qi], p = sd.paras[it.pi], ph = gal.byId[p.photo] || { name: p.photo };
+    const next = tl[qi + 1];
+    const ls = lines(S.doc), e = p.first ? ls.find((x) => x.id === p.first) : null;
+    if (seek) LY.Preview.seek(it.a);
+    const set = (fn) => { LY.edit(fn, 'slides'); SL.redraw(); renderQuick(true); };
+    qp.innerHTML = '';
+    qp.append(
+      h('div', { class: 'slq-head' },
+        h('b', {}, '🏞 第 ' + (qi + 1) + '／' + tl.length + ' 段　' + A.fmtShort(it.a)),
+        h('button', { class: 'mini', type: 'button', title: '關閉', onclick: SL.quickClose }, '✕')),
+      h('div', { class: 'slq-main' },
+        h('img', { class: 'slq-thumb', src: SL.thumbURL(p.photo), title: '播放這一段', onclick: () => LY.Preview.play(Math.max(0, it.a - tl.td), next ? next.a : it.a + 8000) }),
+        h('div', { class: 'slq-info' },
+          h('div', { class: 'slq-name' }, ph.name + (ph.region ? '（' + ph.region + '）' : '')),
+          h('div', { class: 'hint', style: { padding: 0 } }, e ? A.strip(e.text).slice(0, 22) : '（前奏）'),
+          h('div', { class: 'slq-btns' },
+            h('button', { class: 'mini', type: 'button', onclick: () => set(() => { p.photo = randomFree(); }) }, '🎲 換一張'),
+            h('button', { class: 'mini', type: 'button', onclick: async () => { const id = await SL.pickPhoto(it.pi); if (id) set(() => { p.photo = id; }); } }, '🖼 選照片…')))),
+      h('div', { class: 'slq-row' }, h('span', {}, '照片動畫'),
+        LY.selectEl(...SL.MOTIONS, p.motion || 'in', (v) => set(() => { p.motion = v; })),
+        h('button', { class: 'mini', type: 'button', title: '隨機換一種動畫', onclick: () => set(() => { const o = SL.MOTIONS.map((m) => m[0]).filter((m) => m !== p.motion); p.motion = o[Math.floor(Math.random() * o.length)]; }) }, '🎲')),
+      h('div', { class: 'slq-row' }, h('span', {}, qi ? '進場轉場' : '開頭淡入'),
+        LY.selectEl(...SL.TRANS, p.trans || 'fade', (v) => set(() => { p.trans = v; })),
+        h('button', { class: 'mini', type: 'button', title: '隨機換一種轉場', onclick: () => set(() => { const o = SL.TRANS.map((m) => m[0]).filter((m) => m !== p.trans); p.trans = o[Math.floor(Math.random() * o.length)]; }) }, '🎲')),
+      h('div', { class: 'slq-nav' },
+        h('button', { class: 'mini', type: 'button', disabled: qi === 0, onclick: () => { qi--; renderQuick(true); } }, '◀ 上一段'),
+        h('button', { class: 'mini slq-play', type: 'button', onclick: () => { if (LY.Preview.playing()) LY.Preview.pause(); else LY.Preview.play(Math.max(0, it.a - tl.td), next ? next.a : it.a + 8000); } }, '▶ 播放這段'),
+        h('button', { class: 'mini', type: 'button', disabled: !next, onclick: () => { qi++; renderQuick(true); } }, '下一段 ▶')),
+      h('div', { class: 'slq-foot' },
+        h('button', { class: 'mini', type: 'button', onclick: () => { SL.quickClose(); SL.dialog(); } }, '⚙ 全部段落設定（每幾句換一張…）')));
+    placeQuick();
+  }
+  LY.on('close', SL.quickClose);
+  LY.on('resize', () => { if (qp) placeQuick(); });
+  LY.on('doc', (w) => { if (qp && w === 'undo') renderQuick(false); });
+  // 舊作品（還沒有「每幾句換一張」設定）：打開時自動改成每 2 句一張，原本挑好的照片保留
+  LY.on('open', () => setTimeout(async () => {
+    const sd = S.doc && S.doc.slides;
+    if (!sd || !sd.paras || !sd.paras.length || sd.per !== undefined || !S.proj || !S.proj.editable || !lines(S.doc).length) return;
+    const before = sd.paras.length;
+    const n = await SL.build({ per: 2, keep: true }).catch(() => null);
+    if (!n || !S.doc || S.doc.slides !== sd) return;
+    LY.edit(() => { S.doc.slides = n; }, 'slides');
+    if (SL.enabled() && n.paras.length !== before) LY.toast('段落風景照片改成每 2 句換一張：' + before + ' → ' + n.paras.length + ' 張（原本挑好的照片保留；可在「🖼 這段照片 → 全部段落設定」調整）', 'ok');
+  }, 800));
+
   SL.credits = async function () {
     const g = await SL.gallery();
     await LY.dialog({ title: 'ⓒ 內建圖庫：照片來源與授權', width: '760px', body: h('div', {},

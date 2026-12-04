@@ -284,6 +284,22 @@
 
 /* 段落風景照片 */
 .pv-slides { position: absolute; pointer-events: none; }
+.pv-slbtn { position: absolute; right: 8px; top: 8px; z-index: 5; background: rgba(15,22,32,.78); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 18px; padding: 5px 12px; font-size: 13px; cursor: pointer; touch-action: manipulation; }
+.pv-slbtn:hover { background: rgba(43,179,217,.85); }
+.sl-quick { position: fixed; z-index: 65; background: rgba(20,27,37,.97); border: 1px solid #3c4d62; border-radius: 14px; padding: 8px 10px; box-shadow: 0 8px 28px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 7px; font-size: 13px; }
+.slq-head { display: flex; align-items: center; justify-content: space-between; }
+.slq-main { display: flex; gap: 10px; align-items: flex-start; }
+.slq-thumb { width: 128px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid #4a5d74; cursor: pointer; flex: none; }
+.slq-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.slq-name { font-weight: 700; color: #ffd36e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slq-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.slq-row { display: flex; gap: 8px; align-items: center; }
+.slq-row > span { width: 64px; flex: none; color: var(--fg2); }
+.slq-row select { flex: 1; min-width: 0; }
+.slq-nav { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 6px; }
+.slq-nav .mini, .slq-btns .mini, .slq-foot .mini { padding: 6px 8px; }
+.slq-nav .slq-play { background: #17607d; border-color: #2f8fb3; color: #fff; }
+.slq-foot .mini { width: 100%; }
 .sl-list { max-height: 52vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
 .sl-row { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .sl-thumb { width: 128px; height: 72px; object-fit: cover; border-radius: 6px; cursor: pointer; flex: none; }
