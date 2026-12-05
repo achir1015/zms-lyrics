@@ -266,7 +266,7 @@
     } else if (pending) {
       const lines = String(p.data.pendingLyrics).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
       const total = (p.duration || 0) * 1000 || lines.length * 4000, per = total / Math.max(1, lines.length);
-      const style = (doc.styles[0] && doc.styles[0].Name) || 'Default';
+      const style = LY.FX.defaultStyle(doc);
       doc.events = lines.map((t, i) => { const e = A.newEvent({ start: Math.round(i * per), end: Math.round((i + 0.92) * per), style, text: t }); LY.Kara.autoSplit(e, 'char'); return e; });
     }
     doc.events.forEach((e) => { if (!e.id) e.id = A.newId(); });

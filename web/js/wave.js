@@ -38,6 +38,16 @@
     draw();
   }
   W.ready = () => !!audio;
+  // 每 10 毫秒一點的音量（打拍子對時畫捲動波形用）；vocal＝目前讀的是 AI 分離的純人聲
+  let envCache = null;
+  W.envelope = function () {
+    if (!audio) return null;
+    if (envCache && envCache.src === audio) return envCache;
+    const hop = Math.max(1, Math.round(audio.sr / 100)), n = Math.floor(audio.data.length / hop), v = new Float32Array(n);
+    for (let t = 0; t < n; t++) { let s = 0; for (let i = t * hop, e = i + hop; i < e; i++) { const x = audio.data[i]; s += x * x; } v[t] = Math.sqrt(s / hop); }
+    envCache = { src: audio, v, hopMs: 10, vocal: source === 'vocal' };
+    return envCache;
+  };
 
   // ------------------------------------------------------------ 座標
   const t2x = (t) => (t - view.start) / view.msPerPx;

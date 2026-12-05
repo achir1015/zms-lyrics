@@ -48,11 +48,11 @@ https://github.com/user-attachments/assets/2cfa0cf0-7b31-40fe-9dcc-224c45345975
 
 | 平台 | 下載／使用 |
 |---|---|
-| Windows 11 | [ZMSLyrics-Setup-1.2.2.exe](https://github.com/achir1015/zms-lyrics/releases/latest)（安裝後桌面有捷徑，程式內可檢查更新） |
-| macOS（Intel／Apple 晶片） | [ZMSLyrics-1.2.2-mac.dmg](https://github.com/achir1015/zms-lyrics/releases/latest)（已簽章與公證） |
+| Windows 11 | [ZMSLyrics-Setup-1.2.3.exe](https://github.com/achir1015/zms-lyrics/releases/latest)（安裝後桌面有捷徑，程式內可檢查更新） |
+| macOS（Intel／Apple 晶片） | [ZMSLyrics-1.2.3-mac.dmg](https://github.com/achir1015/zms-lyrics/releases/latest)（已簽章與公證） |
 | 線上版（瀏覽器） | https://achir1015.github.io/zms-lyrics/ （資料只存在自己的瀏覽器；語音辨識用瀏覽器內的 Whisper；KTV 影片用即時錄製） |
 | iPhone／iPad | 線上安裝頁 https://achir1015.github.io/zms-lyrics/ios/ （限登記過的裝置；iPad 直放、橫放都可以用） |
-| Android | [ZMSLyrics-1.2.2-android.apk](https://github.com/achir1015/zms-lyrics/releases/latest) |
+| Android | [ZMSLyrics-1.2.3-android.apk](https://github.com/achir1015/zms-lyrics/releases/latest) |
 
 各平台差異：電腦版有 MariaDB 使用者權限、系統字型、FFmpeg 高畫質輸出與 MCP；線上版與手機版是單人使用、資料存在裝置裡，內建 Noto Sans TC 五種粗細，也可以匯入自己的字型檔。
 
@@ -60,6 +60,7 @@ https://github.com/user-attachments/assets/2cfa0cf0-7b31-40fe-9dcc-224c45345975
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.2.3 | 2026-12-05 | 新建立的歌詞（貼上歌詞、打拍子、語音辨識、平均分配）一律用 **Default** 樣式，不會再變成片頭歌名／作詞的樣式。打拍子對時的小白球下方新增**捲動的人聲波形**：紅線是現在，波形碰到紅線就是開始唱，看得出每句的開始位置（有做「AI 分離人聲」時只顯示純人聲）。**段落風景照片更順**：照片先在背景讀好、讀失敗會自動重試，換段時不再黑畫面或出不來；預覽不再每一格重算時間軸，手機不會變鈍。 |
 | 1.2.2 | 2026-12-04 | 手機、平板**點字微調**：波形下面列出這一句的每個字（大按鈕），點一個字就在波形上出現那個字的橘色區塊，用十字鍵 ▲加寬 ▼縮短 ◀▶左右移，中間紅色圓鈕完成；每按一下自動存檔，直接點下一個字也會先存好。另有上一個字／下一個字、播放這個字、播放這一句。段落風景照片改成**每 2 句換一張**（40 句的歌約 20 張，可選每 1～6 句或只依段落；舊作品打開時自動改，原本挑好的照片保留）；預覽右上角新增「🖼 這段照片」按鈕，臨時換照片、照片動畫、轉場，可播放這段、上一段／下一段。 |
 | 1.2.1 | 2026-12-03 | 語音動態教學全部 36 句改成**真人聲**（IndexTTS-2.5 照真人錄音樣本產生，台灣口音），不再是電腦合成的機器人聲；新增的「六個平台互傳作品」一課也有語音了。 |
 | 1.2.0 | 2026-12-03 | **六個平台互傳作品**（首頁「📡 互傳作品」、檔案選單）：任兩台之間由主動方取被動方的作品；亂數配對碼或群組碼（一個主動方、多個被動方）；進度條與已完成項目；語音教學新增一課。 |

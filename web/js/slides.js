@@ -29,19 +29,38 @@
   };
   SL.photoURL = (id) => BASE + id + '.jpg';
   SL.thumbURL = (id) => BASE + 'thumb/' + id + '.jpg';
-  const imgs = new Map();                  // id → { img, ok }
+  const imgs = new Map();                  // id → { img, ok, tries }
+  // 讀照片：先在背景解碼完才算好（第一次畫不會卡一下）；讀失敗過 1.5 秒自動重試（最多 3 次），不會一直空白
   SL.image = function (id) {
     let r = imgs.get(id);
-    if (!r) {
-      r = { img: new Image(), ok: false };
+    if (!r || (r.failed && Date.now() > r.retryAt && r.tries < 3)) {
+      const tries = r ? r.tries + 1 : 0;
+      r = { img: new Image(), ok: false, tries, failed: false, retryAt: 0 };
       r.img.decoding = 'async';
-      r.img.onload = () => { r.ok = true; SL.redraw(); };
-      r.img.src = SL.photoURL(id);
+      const done = () => { if (imgs.get(id) === r) { r.ok = true; SL.redraw(); } };
+      r.img.onload = () => { if (r.img.decode) r.img.decode().then(done, done); else done(); };
+      r.img.onerror = () => { r.failed = true; r.retryAt = Date.now() + 1500; };
+      r.img.src = SL.photoURL(id) + (tries ? '?r=' + tries : '');
       imgs.set(id, r);
     }
     return r.ok ? r.img : null;
   };
-  SL.preload = (ids) => Promise.all(ids.map((id) => new Promise((res) => { const r = imgs.get(id); if (r && r.ok) return res(); SL.image(id); const x = imgs.get(id); x.img.addEventListener('load', res, { once: true }); x.img.addEventListener('error', res, { once: true }); })));
+  // 只留目前前後幾張在記憶體（iPhone 記憶體有限：1600×900 一張解碼後約 6 MB），其他的放掉
+  // 錄 KTV 影片時（preload 全部＋一直用指定時間軸畫）不放掉：最近 30 秒內有錄影在畫就保留 pinned 的照片
+  let pinned = new Set(), pinnedAt = 0;
+  function keepOnly(ids) {
+    const pin = Date.now() - pinnedAt < 30000;
+    for (const id of imgs.keys()) if (!ids.has(id) && !(pin && pinned.has(id))) imgs.delete(id);
+  }
+  // 全部讀好（含解碼）才回來；讀不到的重試完或等超過 20 秒就略過
+  SL.preload = function (ids) {
+    pinned = new Set(ids); pinnedAt = Date.now();
+    return Promise.all(ids.map((id) => new Promise((res) => {
+      const t0 = Date.now();
+      const chk = () => { const r = imgs.get(id); if (SL.image(id) || (r && r.failed && r.tries >= 3) || Date.now() - t0 > 20000) return res(); setTimeout(chk, 100); };
+      chk();
+    })));
+  };
 
   // ------------------------------------------------------------ 亂數（固定種子：同一首歌每次打開都一樣）
   function rng(seed) {
@@ -161,13 +180,16 @@
     ctx.drawImage(img, cx - vw / 2, cy - vh / 2, vw, vh, 0, 0, W, H);
   }
   // 時間 t 時，第 i 張照片畫成一格（含 Ken Burns）到 ctx
+  // 回傳 false＝這張照片還沒讀好（畫面先保持黑色）
   function slideFrame(ctx, tl, i, t, W, H) {
     const sl = tl[i], img = SL.image(sl.photo);
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    if (!img) return;
+    if (!img) return false;
     const t0 = sl.a - tl.td, t1 = i + 1 < tl.length ? tl[i + 1].a : tl.end;
     drawPhoto(ctx, img, kb(sl.motion, (t - t0) / Math.max(1, t1 - t0)), W, H);
+    return true;
   }
+  const ready = (tl, i) => i >= 0 && i < tl.length && !!SL.image(tl[i].photo);
   // 轉場：A＝舊照片、B＝新照片（兩張都已畫好的 canvas），p＝0～1
   function transition(ctx, id, A, B, p, W, H) {
     const q = ease(p);
@@ -232,12 +254,30 @@
   }
   const bufA = document.createElement('canvas'), bufB = document.createElement('canvas');
   // 畫出時間 t（毫秒）的背景到 ctx（W×H）。回傳 false＝沒有照片可畫。
+  // 預覽用的時間軸：字幕沒改就不重算（以前每一格畫面都重算，手機會變鈍）
+  let tlCache = null;
+  function liveTimeline() {
+    const dur = S.proj ? S.proj.duration * 1000 : 0;
+    if (!tlCache || tlCache.doc !== S.doc || tlCache.ver !== ver || tlCache.dur !== dur) tlCache = { doc: S.doc, ver, dur, tl: SL.timeline(S.doc, dur) };
+    return tlCache.tl;
+  }
   SL.draw = function (ctx, t, W, H, tl) {
-    tl = tl || SL.timeline(S.doc, S.proj ? S.proj.duration * 1000 : 0);
+    const live = !tl;
+    if (!live) pinnedAt = Date.now();
+    tl = tl || liveTimeline();
     if (!tl.length) return false;
     const td = tl.td;
     let i = 0;
     while (i + 1 < tl.length && t >= tl[i + 1].a - td) i++;
+    if (live) {
+      // 預先讀：目前這張和後面兩張；記憶體只留前一張到後三張
+      const want = new Set();
+      for (let k = i - 1; k <= i + 3; k++) if (k >= 0 && k < tl.length) want.add(tl[k].photo);
+      keepOnly(want);
+      for (let k = i; k <= i + 2 && k < tl.length; k++) SL.image(tl[k].photo);
+      // 這張還沒讀好：先繼續顯示上一張（不要閃黑畫面）
+      if (!ready(tl, i) && ready(tl, i - 1)) { slideFrame(ctx, tl, i - 1, t, W, H); dim(ctx, W, H); return true; }
+    }
     for (const c of [bufA, bufB]) if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     if (i === 0 && t < tl[0].a) {                                        // 歌曲開頭：從黑色淡入第一張
       slideFrame(bufB.getContext('2d'), tl, 0, t, W, H);
@@ -283,7 +323,9 @@
       c.style.display = '';
       for (const k of ['left', 'top', 'width', 'height']) c.style[k] = bg.style[k];
       const z = LY.Z(), dpr = window.devicePixelRatio || 1;
-      const W = Math.max(2, Math.round(parseFloat(bg.style.width || '0') * z * dpr)), H = Math.max(2, Math.round(parseFloat(bg.style.height || '0') * z * dpr));
+      // 照片本身 1600 寬：畫布再大也不會更清楚，只會更慢（iPhone 的 dpr＝3）→ 最寬 1600
+      const cw = parseFloat(bg.style.width || '0') * z * dpr, ch = parseFloat(bg.style.height || '0') * z * dpr, sc = cw > 1600 ? 1600 / cw : 1;
+      const W = Math.max(2, Math.round(cw * sc)), H = Math.max(2, Math.round(ch * sc));
       const t = LY.Preview.time();
       const key = t + '|' + W + 'x' + H + '|' + ver;
       if (key !== lastKey) {

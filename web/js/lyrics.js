@@ -172,12 +172,63 @@
     const ball = h('button', { class: 'tap-ball', type: 'button', title: '點一下＝按空白鍵', 'aria-label': '這一句開始唱了',
       onpointerdown: (e) => { e.preventDefault(); tap(); }, onclick: (e) => e.preventDefault() }, h('span', {}, '點'));
     const back = h('button', { class: 'btn sm', type: 'button', onclick: undo }, '↶ 上一句');
+    // 小白球下方：捲動的人聲波形。紅線＝現在，右邊是馬上要唱的聲音；波形碰到紅線的瞬間就是開始唱
+    const wcv = h('canvas', { class: 'tap-wave', 'aria-hidden': 'true' });
+    const wlbl = h('div', { class: 'tap-wlbl' }, '讀取人聲波形…');
+    let env = null, raf = 0;
+    (async () => {
+      try { if (LY.Vocal && LY.Vocal.has()) { const a = await LY.Vocal.activity(); if (a) env = { v: a.rms, hopMs: 10, vocal: true }; } } catch (e) { /* 改用原音 */ }
+      if (!env && LY.Wave.envelope) env = LY.Wave.envelope();
+      if (env) {
+        const s = Array.from(env.v).filter((x) => x > 0).sort((a, b) => a - b);
+        env.max = s[Math.floor(s.length * 0.985)] || 1;
+        // 原音一直有伴奏：扣掉底噪（30% 分位）再放大，才看得出人聲進來時變大；純人聲安靜時本來就接近 0
+        env.lo = env.vocal ? 0 : (s[Math.floor(s.length * 0.3)] || 0);
+        if (env.max <= env.lo) env.max = env.lo + 1e-6;
+      }
+      wlbl.textContent = !env ? '沒有讀到聲音波形' : env.vocal
+        ? '藍色＝人聲（AI 分離的純人聲）。波形碰到紅線的瞬間就是開始唱，那時點小白球。'
+        : '灰色＝原音波形，突然變大的地方通常是開始唱。先在「波形」做「AI 分離人聲」，這裡就只剩人聲，更好認。';
+    })();
+    const BEFORE = 1500, AFTER = 4500;
+    const drawWave = () => {
+      raf = requestAnimationFrame(drawWave);
+      const w = wcv.clientWidth, hh = wcv.clientHeight;
+      if (!w || !hh) return;
+      const dpr = window.devicePixelRatio || 1;
+      if (wcv.width !== Math.round(w * dpr) || wcv.height !== Math.round(hh * dpr)) { wcv.width = Math.round(w * dpr); wcv.height = Math.round(hh * dpr); }
+      const c = wcv.getContext('2d');
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.clearRect(0, 0, w, hh);
+      const now = LY.Preview.time(), msPx = (BEFORE + AFTER) / w, t0 = now - BEFORE, px = BEFORE / msPx, mid = hh / 2;
+      if (env) {
+        c.fillStyle = env.vocal ? '#3cc8ff' : '#9fb0c8';
+        for (let x = 0; x < w; x += 2) {
+          const k0 = Math.floor((t0 + x * msPx) / env.hopMs), k1 = Math.ceil((t0 + (x + 2) * msPx) / env.hopMs);
+          let m = 0;
+          for (let k = Math.max(0, k0); k < k1 && k < env.v.length; k++) if (env.v[k] > m) m = env.v[k];
+          const r = Math.max(0, Math.min(1, (m - env.lo) / (env.max - env.lo)));
+          const a = (env.vocal ? Math.sqrt(r) : Math.pow(r, 1.3)) * (mid - 3);
+          if (a > 0.6) c.fillRect(x, mid - a, 1.5, a * 2);
+        }
+      }
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 0, px, hh);          // 已經過去的部分暗一點
+      c.font = 'bold 12px sans-serif';
+      taps.forEach((t, i) => {                                            // 已點的每一句：粉紅線＋句號
+        const x = (t - t0) / msPx;
+        if (x < -30 || x > w) return;
+        c.fillStyle = '#ff4f9a'; c.fillRect(x - 1, 0, 2, hh); c.fillText(String(i + 1), x + 4, 14);
+      });
+      c.fillStyle = '#ff3b30'; c.fillRect(px - 1.5, 0, 3, hh);              // 紅線＝現在
+    };
     document.addEventListener('keydown', onKey, true);
     LY.Preview.play(0);
     const ok = await LY.dialog({ title: '👆 打拍子對時：每句開始唱的時候點小白球（或按空白鍵）', width: '620px',
       body: h('div', {}, h('p', { class: 'hint', style: { padding: 0 } }, '歌曲已開始播放。粉紅色那一句開始唱的瞬間，點一下下面的小白球（電腦也可以按空白鍵或 Enter）；按錯了點「上一句」（或按 Backspace）。全部點完會自動結束。'), list,
-        h('div', { class: 'tap-row' }, back, ball, count)),
-      buttons: [{ label: '取消', value: false }, { label: '完成', primary: true, value: true }], esc: false, onOpen: (b, c) => (close = c) });
+        h('div', { class: 'tap-row' }, back, ball, count), wcv, wlbl),
+      buttons: [{ label: '取消', value: false }, { label: '完成', primary: true, value: true }], esc: false,
+      onOpen: (b, c) => { close = c; raf = requestAnimationFrame(drawWave); } });
+    cancelAnimationFrame(raf);
     document.removeEventListener('keydown', onKey, true);
     LY.Preview.pause();
     if (!ok || !taps.length) return;

@@ -202,8 +202,14 @@
   // 字幕裡最常用、而且有字幕行的樣式
   FX.mainStyle = function (doc) {
     const cnt = {};
-    for (const e of doc.events) if ((!e.comment || e.effect === 'karaoke') && e.effect !== 'fx' && A.strip(e.text).trim()) cnt[e.style] = (cnt[e.style] || 0) + 1;
-    return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || (doc.styles[0] || {}).Name || 'Default';
+    // 片頭歌名／作詞（effect='title'）不是歌詞，不能算進來：否則新作品只有片頭兩行時，貼上的歌詞會變成片頭樣式
+    for (const e of doc.events) if ((!e.comment || e.effect === 'karaoke') && e.effect !== 'fx' && e.effect !== 'title' && A.strip(e.text).trim()) cnt[e.style] = (cnt[e.style] || 0) + 1;
+    return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || FX.defaultStyle(doc);
+  };
+  // 還沒有歌詞時（初步建立）一律用 Default 樣式；字幕裡沒有 Default 就補一個
+  FX.defaultStyle = function (doc) {
+    if (!doc.styles.find((s) => s.Name === 'Default')) doc.styles.unshift(A.defaultStyle('Default'));
+    return 'Default';
   };
   FX.karaLines = (doc, style) => doc.events.filter((e) => (!e.comment || e.effect === 'karaoke') && (!e.effect || e.effect === 'karaoke') && (!style || e.style === style));
 
